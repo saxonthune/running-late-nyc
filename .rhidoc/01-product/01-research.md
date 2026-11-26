@@ -7,6 +7,8 @@ deps: []
 
 # Research
 
+This document records the original CitiBail research. The current Running Late NYC delivery plan and both train-selection paths are in doc01.02.
+
 ## Use case
 
 The rider is on a train headed for a destination address. Example: northbound F train, destination 202 E 23rd St, New York, NY 10010. The app:
