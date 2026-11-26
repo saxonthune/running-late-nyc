@@ -1,8 +1,32 @@
 {
-  "name":"running-late-nyc",
-  "main":"worker/index.mjs",
-  "compatibility_date":"2026-11-01",
-  "workers_dev":true,
-  "assets":{"directory":"./dist","binding":"ASSETS","run_worker_first":["/api/*","/bus-data/*"]},
-  "vars":{"SUBWHERE_ORIGIN":"https://subwhere.saxon.zone"}
+  "name": "running-late-nyc",
+  "main": "worker/index.mjs",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*",
+      "/bus-data/*"
+    ]
+  },
+  "vars": {
+    "SUBWHERE_ORIGIN": "https://subwhere.saxon.zone"
+  },
+  "routes": [
+    {
+      "pattern": "runninglate.saxon.zone",
+      "custom_domain": true
+    }
+  ],
+  "env": {
+    "staging": {
+      "name": "running-late-nyc-staging",
+      "routes": [],
+      "vars": {
+        "SUBWHERE_ORIGIN": "https://subwhere.saxon.zone"
+      }
+    }
+  }
 }

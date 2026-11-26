@@ -21,7 +21,7 @@ The common input carries a destination waypoint, a service-day-specific trip key
 | Journey setup | Enter or edit the destination and either the origin address or the selected train. Confirm geocoded places. Address entry can offer multiple reachable train instances. | A feasible journey opens results. Missing, ambiguous or unreachable endpoints stay editable. Preserve the draft during lookup. Canceling an edit restores the previous complete result. |
 | Viewing itineraries | The current line and stop labels persist. Feasible alternatives appear in grey, the active one in color. Its leg-change details follow selection. Select a path or drawer row to inspect it. | Editing endpoints returns to setup. Clearing the journey returns to blank. On refresh retain selection and reference independently by ID, reconcile disappearing trips, and keep the last complete result available offline with its age. |
 
-Represent the screen state as blank, setup with a draft and optional prior result, or results with a JourneyPlan and selected itinerary ID. Keep drawer expansion local to the results view. Publish a lookup only when it belongs to the latest draft. A blank-to-setup-to-results browser run from each entry, plus edit/cancel, no-results recovery and clear, is the acceptance check. Only the fixture-backed results view is implemented today.
+Represent the screen state as blank, setup with a draft and optional prior result, or results with a JourneyPlan and selected itinerary ID. Keep drawer expansion local to the results view. Publish a lookup only when it belongs to the latest draft. A blank-to-setup-to-results browser run from each entry, plus edit/cancel, no-results recovery and clear, is the acceptance check. The browser checks exercise this sequence from both entries.
 
 ## Delivery sequence for the Running Late NYC session
 
@@ -56,7 +56,7 @@ Resume from the first milestone whose demonstration has no recorded pass. Use th
 
 At upstream revision d5a1548 the project held research. In the carried-forward working files, `node --test` passes three tests in `src/planner/train-selection.test.mjs`. They exercise the selector with prepared calls, multiple boardings, past calls and a bad visit reference. That initial slice exercised the selector in isolation. The map and drawer now run with a sample plan. Timetable path search, the GTFS join and routing-derived arrival times remain open. Subwhere’s production source at 9ba43db has the train and bike readers. Its subway frame contains directional stop IDs and clock times. It omits the schedule service date and visit sequence our selector needs. The original producer brief is in doc01.03. The implemented consumer boundary is documented below.
 
-### Next change to pick up
+### Original recorded-corridor acceptance sequence
 
 1. **Resolve a real train instance.** Start with Subwhere’s `packages/worker/src/poll.ts`, `reshape.ts` and `packages/contract/src/index.ts`. Retain a small dated frame, matching schedule excerpt, source identifiers and capture time. For one corridor, align route, direction, service day and ordered stops. Use an explicit map-to-schedule join result with matched, ambiguous and missing outcomes. Check that a repeated platform maps to its actual visit and a second train on the same line stays distinct. If the frame cannot disambiguate the trip, document the counterexample and request the smallest upstream identity addition. Continue schedule-only address work on the same dates.
 2. **Make one trip visible end to end.** Give that corridor a destination waypoint and verified entrance-to-door walking paths. Render two train markers from the replay and allow the rider to select one. Run the existing selector, compute the selected train’s walk baseline, and show two exit rows with absolute door times and signed differences. Record a reproducible browser run and the hand calculation. Use replay timestamps for the clock. Explicitly mark the replay in the interface.
@@ -108,7 +108,7 @@ Add a deterministic comparison fixture with a stay-aboard itinerary, a transfer 
 
 ## Map and drawer implementation
 
-The working local UI starts with an onboard rider and a confirmed destination. Its sample JourneyPlan contains timed subway-and-walk, bike, bus and car alternatives. The task changes the order of delivery by exercising the comparison UI with a fixture before hooking it to real train selection. Nested rider features and pending requirements live in doc01.04.
+The design sample at ?sample=1 starts with an onboard rider and a confirmed destination. Its sample JourneyPlan contains timed subway-and-walk, bike, bus and car alternatives. The task changes the order of delivery by exercising the comparison UI with a fixture before hooking it to real train selection. Nested rider features and pending requirements live in doc01.04.
 
 | Domain or surface | State and responsibility | Next integration check |
 |---|---|---|
@@ -119,7 +119,7 @@ The working local UI starts with an onboard rider and a confirmed destination. I
 
 The page uses Solid 2.0.4, the matching web renderer and the Solid Vite plugin. Docierge entry solid-2 at c32486f describes the v2 migration and renderer. The installed versions are pinned in the lockfile. Map drawing, drawer gestures, sample inputs and comparison arithmetic have separate source files. Feature identifiers live with the product requirements and the browser checks for their behavior.
 
-The first recorded-corridor milestone still needs the actual frame-to-schedule join, street access times and map entry for selecting a live train. The current map lets the rider select an itinerary after train selection.
+The recorded corridor and live app now use the dated schedule join, routed entrance paths and map selection. The evidence below identifies the tested revisions.
 
 
 ## Finish and release checks
@@ -141,3 +141,8 @@ The reusable autonomous implementation prompt is in GOAL.md at the project root.
 **2026-11-26, local static comparison.** The recorded F comparison to 202 East 23 Street produced 69 itineraries across walking, transfers and car estimates. The browser replay excludes bike and bus observations. The full replay loaded 86 street chunks (8,559,759 compressed bytes). Jay Street at York Street to Pike Street at Monroe Street used six chunks (862,314 bytes) across walk, bike and car searches, yielding 3,053, 3,358 and 3,565 metres respectively. The native development comparison previously returned all four modes through the live producer, including the M23-SBS. The static phone and desktop workflow suite passed ten cases before adding the address continuation search.
 
 **2026-11-26, shared bus fixture.** Run the producer worktree's packages/bus/node_modules/.bin/tsx with scripts/check-bus-corridor.mjs. The production producer router and app adapter used one departure per page. The 08:52 curb arrival boarded the 08:54 trip, alighted at 08:59 and reached the door at 09:01. Moving readiness one millisecond past 08:54 boarded 09:04 and reached the door at 09:11.
+
+
+**2026-11-26, shared producer deployed.** subwhere.saxon.zone began serving bus v1 network b71aedf3304752b77422 during verification. The Running Late NYC staging Worker proxied this release and its curb assets. The 390 px browser run at staging version f85b0164-99cd-4534-a34f-d64b9e337472 selected F run 078950, computed 60 options, selected another row, canceled an edit and restored that selection after an offline reload. It found 112 address candidates from 300 Jay Street to 202 East 23 Street. Selecting an A train yielded 67 options and a reference continuing on the 4 and 6. Both comparisons included all four finishes. The onboard bus used a prediction, the address result included scheduled service, and the bike results included both historical medians and routed fallbacks.
+
+**Release inputs and limits.** The published routing graph covers 2,059,707 nodes in 672 geographic chunks. The largest compressed chunk is 278,485 bytes. The initial build and independent rebuild produced identical compressed chunk content. Smoke routes succeeded in the Bronx, Queens, Staten Island, Tottenville and Far Rockaway in addition to the Brooklyn–Manhattan bridge test. The app checks up to 32 reachable entrance candidates within 1 km and direct bus service from four nearby curbs per exit. It checks up to two origin bike docks and three return docks, and two signed car curbs at either end. Live feeds can include unscheduled or diverted runs that have no unique static join. Their markers offer setup recovery. The median dataset contains 189,439 directed pairs from October 2026. Car estimates allow 3–8 minutes for pickup and up to 40% additional driving time. The UI shows the data basis and observation time for timed legs.

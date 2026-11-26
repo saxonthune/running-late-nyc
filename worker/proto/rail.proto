@@ -1,0 +1,12 @@
+// Projection of published GTFS-realtime and NYCT subway extension wire fields.
+// Keep unknown fields skippable. Times in these messages are epoch seconds.
+syntax = "proto2";
+message Period { optional uint64 start = 1; optional uint64 end = 2; }
+message Replacement { optional string routeId = 1; optional Period replacementPeriod = 2; }
+message Nyct { repeated Replacement tripReplacementPeriod = 2; }
+message Header { optional uint64 timestamp = 3; optional Nyct nyctFeedHeader = 1001; }
+message Trip { optional string tripId = 1; optional string startDate = 3; optional uint32 scheduleRelationship = 4; optional string routeId = 5; }
+message StopUpdate { optional string stopId = 4; optional uint32 scheduleRelationship = 5; }
+message Update { optional Trip trip = 1; repeated StopUpdate stopTimeUpdate = 2; }
+message Entity { optional Update tripUpdate = 3; }
+message Feed { optional Header header = 1; repeated Entity entity = 2; }

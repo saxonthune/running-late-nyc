@@ -69,7 +69,37 @@ export function ItineraryDrawer(props) {
             ))}
           </div>
         </div>
-        {typeof props.plan.decisionAt === "number" && <details class="legs"><summary>Leg times</summary>{active().legs.map(leg=><p><b>{leg.label}</b> {leg.from} to {leg.to}. {new Date(leg.start).toLocaleTimeString("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"})} to {new Date(leg.latestEnd ?? leg.end).toLocaleTimeString("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"})}. {leg.basis}{leg.observedAt ? " as of " + new Date(leg.observedAt).toLocaleTimeString("en-US",{timeZone:"America/New_York"}) : ""}</p>)}</details>}
+        {typeof props.plan.decisionAt === "number" && (
+          <details class="legs">
+            <summary>Leg times</summary>
+            {active().legs.map((leg) => (
+              <p>
+                <b>{leg.label}</b> {leg.from} to {leg.to}.{" "}
+                {new Date(leg.start).toLocaleTimeString("en-US", {
+                  timeZone: "America/New_York",
+                  hour: "numeric",
+                  minute: "2-digit",
+                })}{" "}
+                to{" "}
+                {new Date(leg.latestEnd ?? leg.end).toLocaleTimeString(
+                  "en-US",
+                  {
+                    timeZone: "America/New_York",
+                    hour: "numeric",
+                    minute: "2-digit",
+                  },
+                )}
+                . {leg.basis}
+                {leg.observedAt
+                  ? " as of " +
+                    new Date(leg.observedAt).toLocaleTimeString("en-US", {
+                      timeZone: "America/New_York",
+                    })
+                  : ""}
+              </p>
+            ))}
+          </details>
+        )}
         <div class="timing">
           <strong>
             {stats().minutes} <small>min</small>
@@ -79,7 +109,18 @@ export function ItineraryDrawer(props) {
         </div>
       </div>
       <div id="options" hidden={!expanded()}>
-        {props.plan.unavailable?.length > 0 && <details><summary>Unavailable finishes ({props.plan.unavailable.length})</summary>{props.plan.unavailable.map(row=><p>{row.stop}: {row.mode}. {row.reason}</p>)}</details>}
+        {props.plan.unavailable?.length > 0 && (
+          <details>
+            <summary>
+              Unavailable finishes ({props.plan.unavailable.length})
+            </summary>
+            {props.plan.unavailable.map((row) => (
+              <p>
+                {row.stop}: {row.mode}. {row.reason}
+              </p>
+            ))}
+          </details>
+        )}
         {props.plan.itineraries.map((option) => {
           const summary = summarize(option, reference());
           return (
@@ -99,7 +140,12 @@ export function ItineraryDrawer(props) {
               />
               <span>
                 {option.name}
-                <small>Arrive {summary.arrival}</small>
+                <small>
+                  Arrive {summary.arrival}
+                  {option.id === props.plan.referenceItineraryId
+                    ? " (reference)"
+                    : ""}
+                </small>
               </span>
               <b>{summary.minutes} min</b>
             </button>

@@ -46,4 +46,6 @@ function JourneyScreen(props) {
     </main>
   );
 }
-export function Sample() { return <JourneyScreen plan={corridor} />; }
+export function Sample() {
+  return <JourneyScreen plan={corridor} />;
+}
