@@ -111,6 +111,8 @@ try {
   started = Date.now();
   await page.getByRole("button", { name: "Compare itineraries" }).click();
   const mapPlan = await result();
+  if (process.env.SCREENSHOT)
+    await page.screenshot({ path: process.env.SCREENSHOT });
   assert.ok(title.includes(mapPlan.tripKey.split("_").slice(1).join("_")));
   await page.getByRole("button", { name: /Browse options/ }).click();
   await page.locator("#options .option").nth(1).click();

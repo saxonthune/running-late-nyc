@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { busNetwork, departures } from "../src/transit/bus.mjs";
-import { chooseBusRides } from "../src/planner/journey.mjs";
+import { chooseBusRides } from "../src/planner/finishes/bus.mjs";
 
 const base = resolve(process.argv[2] ?? "../nyc-subwhere-bus-producer");
 const source = (path) => pathToFileURL(resolve(base, path));
