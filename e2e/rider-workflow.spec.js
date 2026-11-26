@@ -80,3 +80,45 @@ test("recorded addresses enumerate reachable boardings and restore the selected 
   await expect(page.locator(".selection h2")).toBeVisible();
   await expect(page.locator(".modes")).toContainText("Walk to subway");
 });
+
+test("stale train service keeps address setup usable and a failed geocode stays editable", async ({
+  page,
+}) => {
+  await page.route("**/api/trips", (r) =>
+    r.fulfill({ json: { asOf: 1, trips: [] } }),
+  );
+  await page.route("**/api/rail/availability", (r) => r.fulfill({ json: [] }));
+  await page.route("**/api/places?**", (r) => {
+    const query = new URL(r.request().url()).searchParams.get("text");
+    return r.fulfill({
+      json: {
+        places: query.includes("Jay")
+          ? [
+              {
+                id: "jay",
+                name: "300 Jay Street",
+                point: [-73.987742, 40.695505],
+              },
+            ]
+          : [],
+      },
+    });
+  });
+  await page.goto("/");
+  await expect(
+    page.getByText("Live train positions are unavailable.", { exact: false }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Plan a journey" }).click();
+  const field = page
+    .locator(".field")
+    .filter({ has: page.getByLabel("Starting address") });
+  await field.getByRole("textbox").fill("unknown");
+  await field.getByRole("button", { name: "Find address" }).click();
+  await expect(field.getByRole("status")).toContainText("No matches");
+  await confirm(page, "Starting address", "300 Jay");
+  await expect(field).toContainText("Confirmed address");
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Where are you headed?" }),
+  ).toBeVisible();
+});

@@ -122,9 +122,14 @@ function Rider() {
   const [frame, setFrame] = createSignal(null),
     [options, setOptions] = createSignal([]),
     [busy, setBusy] = createSignal("");
+  const [wallClock, setWallClock] = createSignal(Date.now());
   const [timeText, setTimeText] = createSignal("");
   const [feedback, setFeedback] = createSignal(
-    initial ? "Last saved journey." : "",
+    initial
+      ? navigator.onLine
+        ? "Last saved journey."
+        : "Offline. Last saved journey."
+      : "",
   );
   let rememberedDestination = null;
   let generation = 0,
@@ -297,7 +302,30 @@ function Rider() {
     });
   }
   loadFrame();
-  const interval = setInterval(refresh, 45000);
+  const interval = setInterval(() => {
+    setWallClock(Date.now());
+    refresh();
+  }, 45000);
+  const estimatedAt = () => plan()?.calculatedAt ?? plan()?.now;
+  function estimateAge() {
+    const minutes = Math.max(
+      0,
+      Math.floor((wallClock() - estimatedAt()) / 60000),
+    );
+    if (minutes === 0) return "Updated just now.";
+    if (minutes < 60) return "Updated " + minutes + " min ago.";
+    return (
+      "Updated " +
+      new Date(estimatedAt()).toLocaleDateString("en-US", {
+        timeZone: "America/New_York",
+        month: "short",
+        day: "numeric",
+      }) +
+      " at " +
+      clock(estimatedAt()) +
+      "."
+    );
+  }
   const online = () => refresh(),
     offline = () =>
       setFeedback("Offline. Showing the last complete journey when available.");
@@ -351,14 +379,13 @@ function Rider() {
             <span class="eyebrow">Destination</span>
             <h1>{plan().destination.name}</h1>
             <p>
-              {plan().trainLine.label} toward {plan().trainLine.headsign}.
-              Calculated{" "}
-              {new Date(plan().now).toLocaleDateString("en-US", {
-                timeZone: "America/New_York",
-                month: "short",
-                day: "numeric",
-              })}{" "}
-              at {clock(plan().now)}.
+              {plan().trainLine.label} toward {plan().trainLine.headsign}.{" "}
+              {replay
+                ? "Recorded at " + clock(plan().decisionAt) + "."
+                : estimateAge()}
+              {plan().selection?.departAt
+                ? " Depart at " + clock(plan().decisionAt) + "."
+                : ""}
             </p>
           </div>
           <div class="actions">

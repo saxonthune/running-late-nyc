@@ -108,6 +108,7 @@ export async function planner(action, input) {
     );
   const svc = service(rail, frame, now, availability);
   const status = {
+    calculatedAt: recorded ? replay.asOf : Date.now(),
     asOf: frame?.asOf,
     live: svc.fresh,
     replay: recorded,
