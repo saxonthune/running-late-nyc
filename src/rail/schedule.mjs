@@ -19,7 +19,7 @@ export function timetable(rail, instant) {
   const byRaw = new Map();
   const instances = [];
   for (const trip of rail.trips) {
-    const [id, routeId, service, headsign, start, pattern, offset] = trip;
+    const [id, routeId, service, headsign, start, pattern, offset, shapeId] = trip;
     const raw = id.substring(id.indexOf("_") + 1);
     for (const day of days) {
       const calendar = rail.calendars[service];
@@ -32,7 +32,7 @@ export function timetable(rail, instant) {
       // The planner searches a three-hour window. A late live train can still join.
       if (last < instant - 3 * 3600000 || first > instant + 3 * 3600000) continue;
       const instance = {tripKey: day.date + "/" + id, serviceDate: day.date, raw, routeId, headsign,
-        first, pattern: rail.patterns[pattern], times};
+        first, shapeId, pattern: rail.patterns[pattern], times};
       instances.push(instance);
       if (!byRaw.has(raw)) byRaw.set(raw, []);
       byRaw.get(raw).push(instance);

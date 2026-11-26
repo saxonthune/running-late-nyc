@@ -1,0 +1,40 @@
+import {expect,test} from "@playwright/test";
+const door="202 East 23";
+async function confirm(page,label,text) {
+  const field=page.locator(".field").filter({has:page.getByLabel(label,{exact:true})});
+  await field.getByRole("textbox").fill(text);
+  await field.getByRole("button",{name:"Find address"}).click();
+  await field.locator(".match").first().click();
+}
+test("recorded train through setup, comparison, edit cancellation and clear",async({page})=>{
+  test.setTimeout(160000);
+  await page.goto("/?replay");
+  await expect(page.getByRole("heading",{name:"Where are you headed?"})).toBeVisible();
+  await page.locator('[title*="076650_F"]').click();
+  await confirm(page,"Destination address",door);
+  await page.getByRole("button",{name:"Compare itineraries"}).click();
+  await expect(page.locator(".selection h2")).toBeVisible({timeout:110000});
+  await page.getByRole("button",{name:/Browse options/}).click();
+  const alternative=page.locator("#options .option").filter({hasText:"Walk from 14 St"}).first();
+  await alternative.click();
+  await expect(page.locator(".selection h2")).toHaveText("Walk from 14 St");
+  await page.getByRole("button",{name:"Edit journey"}).click();
+  await expect(page.getByLabel("Destination address")).toHaveValue(/202 East 23/);
+  await page.getByRole("button",{name:"Cancel"}).click();
+  await expect(page.locator(".selection h2")).toHaveText("Walk from 14 St");
+  await page.getByRole("button",{name:"Clear",exact:true}).click();
+  await expect(page.getByRole("heading",{name:"Where are you headed?"})).toBeVisible();
+});
+test("recorded addresses enumerate reachable boardings and restore the selected result",async({page})=>{
+  test.setTimeout(160000);
+  await page.goto("/?replay");
+  await page.getByRole("button",{name:"Plan a journey"}).click();
+  await confirm(page,"Starting address","300 Jay");await confirm(page,"Destination address",door);
+  await page.getByRole("button",{name:"Find trains"}).click();
+  const trains=page.locator(".boardings button");
+  await expect(trains.nth(1)).toBeVisible({timeout:20000});
+  await trains.filter({hasText:"F to Jamaica-179 St"}).first().click();
+  await expect(page.locator(".selection h2")).toBeVisible({timeout:110000});
+  await page.reload();await expect(page.locator(".selection h2")).toBeVisible();
+  await expect(page.locator(".modes")).toContainText("Walk to subway");
+});

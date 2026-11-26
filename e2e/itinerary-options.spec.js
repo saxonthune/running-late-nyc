@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("MAP2 and LIST1: both surfaces select the same itinerary", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/?sample=1");
   const bike = page.getByRole("button", { name: "Select Bike from 14 St" });
   await bike.click();
   await expect(
@@ -37,7 +37,7 @@ test("MAP2 and LIST1: both surfaces select the same itinerary", async ({
 });
 
 test("inactive bike path is directly selectable", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?sample=1");
   const segment = page.locator("[data-option=bike] .segment.bike");
   const point = await segment.evaluate((path) => {
     const pt = path.getPointAtLength(path.getTotalLength() * 0.65);
@@ -53,7 +53,7 @@ test("inactive bike path is directly selectable", async ({ page }) => {
 test("train context persists as itinerary detail moves between options", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/?sample=1");
   const stops = page.locator(".train-stop text");
   for (const name of ["Select Bike from 14 St", "Select Car from 14 St"]) {
     await page.getByRole("button", { name }).click();

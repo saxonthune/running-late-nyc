@@ -39,7 +39,7 @@ def encode(archive, entrances):
         pattern = tuple((s, n, b, e) for n, s, _, _, b, e in calls)
         times = tuple((a - start, d - start) for _, _, a, d, _, _ in calls)
         trips.append([r["trip_id"], r["route_id"], r["service_id"], r["trip_headsign"], start,
-                      patterns.setdefault(pattern, len(patterns)), offsets.setdefault(times, len(offsets))])
+                      patterns.setdefault(pattern, len(patterns)), offsets.setdefault(times, len(offsets)), r["shape_id"]])
     calendars = {r["service_id"]: [r["start_date"], r["end_date"],
                  [int(r[d]) for d in ("sunday","monday","tuesday","wednesday","thursday","friday","saturday")]]
                  for r in rows("calendar")}
@@ -47,11 +47,17 @@ def encode(archive, entrances):
     for r in rows("calendar_dates"):
         exceptions[r["date"]][r["service_id"]] = r["exception_type"] == "1"
     transfers = defaultdict(list)
+    in_seat = defaultdict(list)
     for r in rows("transfers"):
+        if r["transfer_type"] == "4":
+            in_seat[r["from_trip_id"]].append(dict(toTripId=r["to_trip_id"], fromStop=r["from_stop_id"], toStop=r["to_stop_id"]))
         if r["transfer_type"] in ("0", "1", "2", ""):
             transfers[r["from_stop_id"]].append([r["to_stop_id"], int(r["min_transfer_time"] or 0)])
-    return dict(stops=stops, entrances=access, patterns=list(patterns), offsets=list(offsets), trips=trips,
-                calendars=calendars, exceptions=exceptions, transfers=transfers,
+    shapes = defaultdict(list)
+    for r in rows("shapes"):
+        shapes[r["shape_id"]].append((int(r["shape_pt_sequence"]), [round(float(r["shape_pt_lon"]), 5), round(float(r["shape_pt_lat"]), 5)]))
+    return dict(shapes={k: [p for _, p in sorted(line)] for k, line in shapes.items()}, stops=stops, entrances=access, patterns=list(patterns), offsets=list(offsets), trips=trips,
+                calendars=calendars, exceptions=exceptions, transfers=transfers, **({"inSeat": in_seat} if in_seat else {}),
                 routes={r["route_id"]: "#" + (r["route_color"] or "56525a") for r in rows("routes")})
 
 
