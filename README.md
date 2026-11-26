@@ -7,3 +7,11 @@ Planned web address: `runninglate.saxon.zone`. The first planner module and its 
 - [Implementation plan](.rhidoc/01-product/02-implementation-plan.md)
 - [Standalone bus session handoff](.rhidoc/01-product/03-bus-handoff.md)
 - [Interactive architecture walkthrough](.luminous/artifacts/transit-routing/design.html)
+
+## Try the journey comparison
+
+Run `npm ci` and `npm run dev`, then open the URL printed by Vite. Select an itinerary on the map, or pull up the bottom drawer and select from the list. The sample starts on an uptown F train. Times and journey geometry are illustrative. Run `npm run build` to produce the static app in dist.
+
+The [rider features](.rhidoc/01-product/04-rider-features.md) describe the map and drawer under journey comparison. The base map uses a Manhattan subset of Subwhere’s OpenStreetMap street extract and NYC borough boundaries. Street geometry © OpenStreetMap contributors, used under the [Open Database License](https://www.openstreetmap.org/copyright).
+
+Run the browser interaction checks with `npx playwright install chromium` and `npm run test:ui`. An installed Chromium can be used by setting CHROMIUM_PATH.

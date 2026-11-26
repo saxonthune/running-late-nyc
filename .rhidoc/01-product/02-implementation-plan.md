@@ -2,7 +2,7 @@
 title: Running Late NYC implementation plan
 summary: Deliver the two train-selection paths, door-to-door comparison and web launch in independently testable slices.
 tags: [planner, selection, routing, delivery]
-deps: [doc01.01]
+deps: [doc01.01, doc01.04]
 ---
 
 # Running Late NYC implementation plan
@@ -38,7 +38,7 @@ Resume from the first milestone whose demonstration has no recorded pass. Use th
 
 ### Starting evidence, November 26, 2026
 
-At upstream revision d5a1548 the project held research. In the carried-forward working files, `node --test` passes three tests in `src/planner/train-selection.test.mjs`. They exercise the selector with prepared calls, multiple boardings, past calls and a bad visit reference. There is no runnable app shell, path search, GTFS join, or baseline calculator yet. Subwhere’s production source at 9ba43db has the train and bike readers. Its subway frame contains directional stop IDs and clock times. It omits the schedule service date and visit sequence our selector needs. Current bus consumer assumptions are in doc01.03. The other session owns the producer’s final schema and fixture.
+At upstream revision d5a1548 the project held research. In the carried-forward working files, `node --test` passes three tests in `src/planner/train-selection.test.mjs`. They exercise the selector with prepared calls, multiple boardings, past calls and a bad visit reference. That initial slice exercised the selector in isolation. The map and drawer now run with a sample plan. Timetable path search, the GTFS join and routing-derived arrival times remain open. Subwhere’s production source at 9ba43db has the train and bike readers. Its subway frame contains directional stop IDs and clock times. It omits the schedule service date and visit sequence our selector needs. Current bus consumer assumptions are in doc01.03. The other session owns the producer’s final schema and fixture.
 
 ### Next change to pick up
 
@@ -80,9 +80,25 @@ For each change, enter the current task worktree and inspect the current commit,
 | Evidence date | Scope exercised | Result | Next boundary |
 |---|---|---|---|
 | 2026-11-26 | Local selection module, node --test, synthetic trip visits | 3 passed. Two entry adapters agree for the same remaining visits. | Real frame-to-schedule join and first browser walking comparison. |
+| 2026-11-26 | Sample UI, production build, npm run test:ui | Four Chromium checks passed across phone and desktop viewports, including direct path selection, drawer pull, selection sync and car range. | Replace sample inputs with verified corridor calls and computed exit paths. |
 
 ## Comparison contract for the first browser slice
 
 Use version 4 of the walkthrough as the design reference. JourneyPlan, Itinerary and Leg are proposed consumer objects. SelectedTrain remains an implemented input. The plan owns the optional reference ID and the screen derives deltas. Keep selection, recommendation and reference as distinct roles. Use a semantic itinerary identity based on the dated trips, boarding/alighting visits and non-transit choices. Exclude changing ETAs from that identity. An unavailable finish carries a reason and cannot be selected as the reference.
 
 Add a deterministic comparison fixture with a stay-aboard itinerary, a transfer itinerary and an early walk. Give each the same start instant and destination. Assert that changing the reference only changes displayed differences, a missed transfer recomputes or removes the affected itinerary, and loss of the reference leaves absolute arrivals. Repeat from an address with two first trains and the access legs included. Compare address and onboard results only after aligning their rider state and decision time. A changing trip ID at a documented in-seat continuation must preserve the rider’s stay-seated instruction.
+
+## Map and drawer implementation
+
+The working local UI starts with an onboard rider and a confirmed destination. Its sample JourneyPlan contains timed subway-and-walk, bike, bus and car alternatives. The task changes the order of delivery by exercising the comparison UI with a fixture before hooking it to real train selection. Nested rider features and pending requirements live in doc01.04.
+
+| Domain or surface | State and responsibility | Next integration check |
+|---|---|---|
+| Journey plan | The plan owns its destination, complete itineraries and comparison reference. The replay supplies clock times, illustrative paths and map-label anchors. The summary function derives arrivals and signed differences. | Adapt a recorded trip to the itinerary contract, then replace the single-morning clocks with dated instants. Exercise missed connections and rollover. |
+| Journey screen | Owns the selected itinerary ID. Passes the same ID and selection action to both surfaces. | On live refresh preserve a still-feasible selection by identity. If it disappears, refresh the rows and notify the rider. |
+| Itinerary map | Reads leg geometry. Draws the active path above alternatives and provides independent selectable time labels where paths coincide. | Replace sample linework with routed geometry and exercise closely spaced routes, zoom and pan in the recorded corridor. |
+| Options drawer | Owns its expansion gesture and list presentation. The keyboard and pointer toggle use the same open state. | Run a mobile interaction test from selection on the map through a drawer selection, including a range-valued car estimate. |
+
+The page uses Solid 2.0.4, the matching web renderer and the Solid Vite plugin. Docierge entry solid-2 at c32486f describes the v2 migration and renderer. The installed versions are pinned in the lockfile. Map drawing, drawer gestures, sample inputs and comparison arithmetic have separate source files. Feature identifiers live with the product requirements and the browser checks for their behavior.
+
+The first recorded-corridor milestone still needs the actual frame-to-schedule join, street access times and map entry for selecting a live train. The current map lets the rider select an itinerary after train selection.

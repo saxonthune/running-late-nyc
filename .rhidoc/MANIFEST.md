@@ -43,8 +43,9 @@ Orphaned attachments (non-md files with no corresponding root .md) are reported 
 
 | doc01.00 | `00-index.md` |  |  | — | — | — |
 | doc01.01 | `01-research.md` | Use case, data sources, and static-computation approach for CitiBail (subway + Citi Bike bail-out routing) | research, data-sources, mta, citibike, gbfs | — | doc01.02 | — |
-| doc01.02 | `02-implementation-plan.md` | Deliver the two train-selection paths, door-to-door comparison and web launch in independently testable slices. | planner, selection, routing, delivery | doc01.01 | doc01.03 | — |
+| doc01.02 | `02-implementation-plan.md` | Deliver the two train-selection paths, door-to-door comparison and web launch in independently testable slices. | planner, selection, routing, delivery | doc01.01, doc01.04 | doc01.03 | — |
 | doc01.03 | `03-bus-handoff.md` | Independent nyc-subwhere work package for a scheduled bus network and optional live overlay serving both apps. | bus, gtfs, worker, handoff | doc01.02 | — | — |
+| doc01.04 | `04-rider-features.md` | Nested rider features, requirements for review and shared journey vocabulary. | features, requirements, map, drawer | — | doc01.02 | — |
 
 ## Tag Index
 
@@ -58,19 +59,23 @@ Quick lookup for file-path→doc mapping:
 | `data-sources` | doc01.01 |
 | `delivery` | doc01.02 |
 | `docs` | doc00.01, doc00.02, doc00.03, doc00.04, doc00.05, doc00.06 |
+| `drawer` | doc01.04 |
 | `drift` | doc00.06 |
 | `facts` | doc00.05 |
+| `features` | doc01.04 |
 | `gbfs` | doc01.01 |
 | `glossary` | doc00.04, doc00.05 |
 | `gtfs` | doc01.03 |
 | `handoff` | doc01.03 |
 | `maintenance` | doc00.02, doc00.06 |
+| `map` | doc01.04 |
 | `meta` | doc00.01 |
 | `mta` | doc01.01 |
 | `naming` | doc00.05 |
 | `philosophy` | doc00.02 |
 | `plain-language` | doc00.04 |
 | `planner` | doc01.02 |
+| `requirements` | doc01.04 |
 | `research` | doc01.01 |
 | `routing` | doc01.02 |
 | `selection` | doc01.02 |

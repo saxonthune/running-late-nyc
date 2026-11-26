@@ -1,0 +1,21 @@
+{
+  "name": "running-late-nyc",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test",
+    "test:ui": "playwright test"
+  },
+  "dependencies": {
+    "@solidjs/web": "2.0.4",
+    "solid-js": "2.0.4"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@solidjs/vite-plugin": "3.0.1",
+    "vite": "^8.0.0"
+  }
+}
