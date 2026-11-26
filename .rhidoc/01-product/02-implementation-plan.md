@@ -31,3 +31,52 @@ Each comparison row carries its train instance, visit sequence, mode, component 
 ## Parallel ownership
 
 This session owns the app, navigation assets, rail itinerary search, comparison and domain rollout. The second session owns the producer, bus contract and shared timetable query in nyc-subwhere. Agree on the fixture and field names in doc01.03 before either consumer depends on production data. Use a same-origin proxy in the app Worker for shared reads. The Bus Time credential belongs to the producer.
+
+## Execution brief
+
+Resume from the first milestone whose demonstration has no recorded pass. Use this document as the work queue. The rider’s first usable outcome is a local browser comparison from either entry path. The release outcome is the same activity with real inputs, citywide coverage, all four finish modes, freshness information and a verified public host.
+
+### Starting evidence, November 26, 2026
+
+At upstream revision d5a1548 the project held research. In the carried-forward working files, `node --test` passes three tests in `src/planner/train-selection.test.mjs`. They exercise the selector with prepared calls, multiple boardings, past calls and a bad visit reference. There is no runnable app shell, path search, GTFS join, or baseline calculator yet. Subwhere’s production source at 9ba43db has the train and bike readers. Its subway frame contains directional stop IDs and clock times. It omits the schedule service date and visit sequence our selector needs. Current bus consumer assumptions are in doc01.03. The other session owns the producer’s final schema and fixture.
+
+### Next change to pick up
+
+1. **Resolve a real train instance.** Start with Subwhere’s `packages/worker/src/poll.ts`, `reshape.ts` and `packages/contract/src/index.ts`. Retain a small dated frame, matching schedule excerpt, source identifiers and capture time. For one corridor, align route, direction, service day and ordered stops. Use an explicit map-to-schedule join result with matched, ambiguous and missing outcomes. Check that a repeated platform maps to its actual visit and a second train on the same line stays distinct. If the frame cannot disambiguate the trip, document the counterexample and request the smallest upstream identity addition. Continue schedule-only address work on the same dates.
+2. **Make one trip visible end to end.** Give that corridor a destination waypoint and verified entrance-to-door walking paths. Render two train markers from the replay and allow the rider to select one. Run the existing selector, compute the selected train’s walk baseline, and show two exit rows with absolute door times and signed differences. Record a reproducible browser run and the hand calculation. Use replay timestamps for the clock. Explicitly mark the replay in the interface.
+3. **Reach that view from an address.** Use confirmed origin and destination waypoints for the same corridor. Enumerate reachable boardings, show both F instances when viable, and open the chosen itinerary’s comparison. Then connect live geocoding and timetable search behind those entry points. A second itinerary sharing a first train must retain its own planned transfers and baseline. Verify the first two entry paths converge on identical results given the same trip, remaining visits and continuation.
+
+These steps cut across slices 2–4 above. The first release-quality result requires valid walking paths and matching static data. A deterministic fixture can unlock the browser path earlier. Record which path each demonstration exercised.
+
+### Objects and ownership
+
+| Step and owner | Reads | Produces and preserves |
+|---|---|---|
+| Resolve entry, app | Confirmed address pair and time, or a tap carrying a live trip reference plus destination | Zero or more address itinerary candidates, or one tapped instance. Retain the rider’s destination and chosen candidate across compatible refreshes. |
+| Join rail observations, app adapter | Subway frame, GTFS trips/stop times/calendar, directional stops, release ID and service clock | Ordered calls for a trip instance with visit sequence, stop ID, arrival, alighting eligibility and timing basis. Reject ambiguous matches. |
+| Select train, existing module | Trip calls and a boarding sequence or current instant | SelectedTrain has destination, tripKey and remainingCalls. The itinerary owner keeps the downstream legs and planned exit sequence. |
+| Compute baseline, app planner | SelectedTrain, itinerary, access paths and destination | Baseline includes the itinerary key, planned exit and stay-aboard door arrival. Scope each train leg to its own planned alighting sequence. |
+| Compute each exit, app planner | Eligible visit and platform egress, navigation paths, timetable query or bike observations or car model | One feasible or unavailable result per visit and mode. Record waiting, traversal, final walk, source age and arrival bounds. Share the subway prefix across modes. |
+| Present comparison, app UI | One baseline and matching exit results for a calculation | Preserve the baseline and reasons for unavailable cells. When the rider switches itinerary, replace its rows together. |
+| Refresh, app | Latest compatible static releases, observations, selected itinerary and destination | Recompute a complete calculation before publishing it. Discard a late result for a superseded selection. Keep the last complete result with its timestamp offline. |
+
+Use absolute epoch milliseconds for event times and explicit milliseconds for duration fields. Use America/New_York to resolve the GTFS service day. A trip key identifies an instance on that day. Within one trip, stop sequence identifies a visit even when the stop repeats. Key comparison rows by itinerary, train leg, visit sequence and mode. Carry static versions per source and observation times per live input. A bus schedule release and a street extract have independent version histories.
+
+### Observable milestones after the first walking result
+
+| Milestone and prerequisite | Integration boundary and recovery | Evidence to retain |
+|---|---|---|
+| Address search across the network, after the corridor works | Import active subway service calendars, exceptions, transfers and entrance access. Route to the earliest feasible boarding and keep alternate candidates. Extend the baseline across connecting legs. | A transfer with a minimum walk, an express train that skips a stop, two candidates sharing their first leg, a missed last connection and an after-midnight trip. |
+| Navigation beyond the corridor, after the waypoint contract works | Build or adopt a routable street graph with walk, bike and car access. Snap endpoints per mode. Record source version and use bounded local candidate searches. | Routes cross a river at a real crossing, respect one-way driving and handle disconnected endpoints. Compare computed paths with map inspection in multiple boroughs. |
+| Bus finish, after the comparison row works | Read the other session’s dated fixture and versioned departures through one app adapter. Query once per distinct curb/time window where reusable. Use scheduled calls when live observations expire. | At C the train arrives at 08:48. Four minutes to the curb yields 08:52. Catch 08:54, alight 08:59, walk two minutes, arrive 09:01. Delay past the cutoff and select the next departure. Check basis and stale/canceled service separately. |
+| Bike finish, after access routing works | Use Subwhere’s two bike endpoints. Search reachable origin/return pairs, filter permissions and counts, then add unlock, ride, docking and egress times. | A full destination dock switches to a viable alternative. No eligible pair leaves an unavailable bike row. Record snapshot age and a calibrated versus fallback ride case. |
+| Car finish, after motor-vehicle routing works | Route a legal pickup and drop-off. Keep pickup and driving ranges independently configurable and explain their basis. | Initially overlapping baseline and car times appear as a range. A disconnected pickup leaves other modes intact. |
+| Refresh and launch, after both entry paths and four modes pass | Cache coherent results, handle service-day/release rollover, cap expensive candidate searches using measured timings, and stage the Worker before production binding. | Replay delayed/out-of-order responses and signal loss. Measure time to first comparison and refresh on a mobile viewport for corridor and full-network data. Verify HTTPS and the two entry paths on runninglate.saxon.zone at rollout. |
+
+### Working independently
+
+For each change, enter the current task worktree and inspect the current commit, tests and producer contract. Take the first runnable outcome above. Keep a small dated entry below with the commit, scenario or command, observed result, fixture versus real source, and next uncovered boundary. Run existing selection tests alongside the affected integration case. Keep the bus adapter fixture-backed until the producer supplies its published version and verify the real response against the same case. Continue walk, bike and car work during that interval. Record unresolved data gaps where they affect a result. Changes to either rider entry path, the four supported modes or the bus ownership boundary need a product decision.
+
+| Evidence date | Scope exercised | Result | Next boundary |
+|---|---|---|---|
+| 2026-11-26 | Local selection module, node --test, synthetic trip visits | 3 passed. Two entry adapters agree for the same remaining visits. | Real frame-to-schedule join and first browser walking comparison. |
