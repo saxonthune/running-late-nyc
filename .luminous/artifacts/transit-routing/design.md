@@ -13,6 +13,370 @@ Suppose the destination is 202 E 23rd St, the address in Running Late NYC’s re
 
 A bus leaving C at 8:51 is already out of reach. Two bikes at B are an observation made before the rider surfaces. The car interval overlaps the baseline. Those facts belong beside the arrival times.
 
+## What does the results screen need?
+
+The rider has picked a specific F train and a front door. Show **Options** to the rider. Inside the planner, each feasible option is an **Itinerary**. Give each itinerary an ID and an ordered list of timed **Legs**. One itinerary can serve as the reference for “minutes earlier.” Keeping that choice in the plan lets the same screen compare staying aboard, changing trains and leaving for a bike.
+
+This object diagram is a proposed app contract. Follow the ownership links from the screen down. The reference arrow points into the very same collection that supplies all the rows.
+
+```mermaid
+flowchart TB
+ screen[Options screen] -->|reads| plan[JourneyPlan]
+ plan -->|one per feasible option| itinerary[Itinerary]
+ plan -.->|reference ID selects one| itinerary
+ plan -->|reasons for empty cells| unavailable[UnavailableOption]
+ itinerary -->|in travel order| leg[Leg]
+ leg -->|from and to| place[Place]
+ leg -->|on rail and bus legs| ride[TransitRide]
+```
+
+```portable-canvas
+title: Which objects let the rider compare every option?
+kinds: {screen: consumer, plan: aggregate, itinerary: aggregate, unavailable: detail, leg: detail, place: detail, ride: detail}
+legend:
+  entries: [{kind: consumer}, {kind: aggregate}, {kind: detail}]
+```
+
+```portable-nodes
+screen: {component: card, title: Options screen, body: "Group by where the rider leaves the current train. Show arrival range, transfers, walking and time relative to the reference."}
+plan: {component: card, title: JourneyPlan, body: "Holds the common destination, calculation time, feasible itineraries, optional reference ID and explanations."}
+itinerary: {component: card, title: Itinerary, body: "One complete alternative. Staying aboard can be the reference and can also be the fastest."}
+leg: {component: card, title: Leg, body: "One timed ride or walk with a mode and endpoints. Several intermediate train stops can belong to one leg."}
+place: {component: card, title: Place, body: "Named platform, curb, dock, onboard location or address with coordinates."}
+ride: {component: card, title: TransitRide, body: "Identifies the dated train or bus trip and the boarding and alighting visits."}
+unavailable: {component: card, title: UnavailableOption, body: "Associates a reason with a particular visit and mode. Example — no open return dock."}
+```
+
+### Read one plan as the rider would
+
+All times below are illustrative. The rider is already on F1 at 08:40. Each row shares that decision time and destination.
+
+| ID | Ordered legs | At the door | Relative to R |
+|---|---|---|---|
+| R | Ride F1 through B to D, walk six minutes | 09:01 | Reference |
+| T | Ride F1 to B at 08:46, walk two minutes to the other platform, board Q2 at 08:50, arrive E at 08:54, walk four minutes | 08:58 | 3 min earlier |
+| W | Ride F1 to B at 08:46, walk fifteen minutes | 09:01 | Same arrival |
+| C | Ride F1 to C, walk to pickup, wait for a car, drive, walk to the door | 09:00–09:07 | 1 min earlier to 6 min later |
+
+T and W visit the same platform at the same time. Their next legs distinguish them. T includes a two-minute wait between reaching the connecting platform and boarding Q2. Staying on F1 through B incurs zero transfers and zero new boarding wait. If Q2 leaves before the rider can reach it, find the next catchable trip or explain the unavailable connection. The rail-plus-bus and rail-plus-bike itineraries use the same representation. Bike handling and car pickup allowances must appear in the timing breakdown exactly once.
+
+
+```portable-schema
+{
+  "title": "JourneyPlan",
+  "description": "One calculation for the selected train and destination. Expand itineraries to inspect legs and endpoints.",
+  "fields": [
+    {
+      "name": "calculatedAtMs",
+      "type": "number",
+      "kind": "number"
+    },
+    {
+      "name": "destination",
+      "type": "Place",
+      "kind": "object",
+      "schema": {
+        "component": "schema-card",
+        "title": "Place",
+        "description": "A location the rider can identify. The same address or platform can occur in several legs.",
+        "fields": [
+          {
+            "name": "id",
+            "type": "string",
+            "kind": "identifier"
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "kind": "text"
+          },
+          {
+            "name": "kind",
+            "type": "\"address\" | \"platform\" | \"curb\" | \"dock\" | \"onboard\"",
+            "kind": "choice"
+          },
+          {
+            "name": "latitude",
+            "type": "number",
+            "kind": "number"
+          },
+          {
+            "name": "longitude",
+            "type": "number",
+            "kind": "number"
+          }
+        ]
+      }
+    },
+    {
+      "name": "itineraries",
+      "type": "Itinerary[]",
+      "kind": "collection",
+      "schema": {
+        "component": "schema-card",
+        "title": "Itinerary",
+        "description": "One feasible way from the common start to the same door. The last leg supplies the displayed arrival.",
+        "fields": [
+          {
+            "name": "id",
+            "type": "string",
+            "kind": "identifier"
+          },
+          {
+            "name": "legs",
+            "type": "Leg[]",
+            "kind": "collection",
+            "schema": {
+              "component": "schema-card",
+              "title": "Leg",
+              "description": "One continuous ride or walk. A timed gap before boarding represents waiting.",
+              "fields": [
+                {
+                  "name": "mode",
+                  "type": "\"subway\" | \"bus\" | \"walk\" | \"bikeshare\" | \"car\"",
+                  "kind": "choice"
+                },
+                {
+                  "name": "from",
+                  "type": "Place",
+                  "kind": "object",
+                  "schema": {
+                    "component": "schema-card",
+                    "title": "Place",
+                    "description": "A location the rider can identify. The same address or platform can occur in several legs.",
+                    "fields": [
+                      {
+                        "name": "id",
+                        "type": "string",
+                        "kind": "identifier"
+                      },
+                      {
+                        "name": "name",
+                        "type": "string",
+                        "kind": "text"
+                      },
+                      {
+                        "name": "kind",
+                        "type": "\"address\" | \"platform\" | \"curb\" | \"dock\" | \"onboard\"",
+                        "kind": "choice"
+                      },
+                      {
+                        "name": "latitude",
+                        "type": "number",
+                        "kind": "number"
+                      },
+                      {
+                        "name": "longitude",
+                        "type": "number",
+                        "kind": "number"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "to",
+                  "type": "Place",
+                  "kind": "object",
+                  "schema": {
+                    "component": "schema-card",
+                    "title": "Place",
+                    "description": "A location the rider can identify. The same address or platform can occur in several legs.",
+                    "fields": [
+                      {
+                        "name": "id",
+                        "type": "string",
+                        "kind": "identifier"
+                      },
+                      {
+                        "name": "name",
+                        "type": "string",
+                        "kind": "text"
+                      },
+                      {
+                        "name": "kind",
+                        "type": "\"address\" | \"platform\" | \"curb\" | \"dock\" | \"onboard\"",
+                        "kind": "choice"
+                      },
+                      {
+                        "name": "latitude",
+                        "type": "number",
+                        "kind": "number"
+                      },
+                      {
+                        "name": "longitude",
+                        "type": "number",
+                        "kind": "number"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "departure",
+                  "type": "TimeWindow",
+                  "kind": "object",
+                  "schema": {
+                    "component": "schema-card",
+                    "title": "TimeWindow",
+                    "description": "Earliest and latest epoch milliseconds. Use equal bounds for a point estimate.",
+                    "fields": [
+                      {
+                        "name": "earliestMs",
+                        "type": "number",
+                        "kind": "number"
+                      },
+                      {
+                        "name": "latestMs",
+                        "type": "number",
+                        "kind": "number"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "arrival",
+                  "type": "TimeWindow",
+                  "kind": "object",
+                  "schema": {
+                    "component": "schema-card",
+                    "title": "TimeWindow",
+                    "description": "Earliest and latest epoch milliseconds. Use equal bounds for a point estimate.",
+                    "fields": [
+                      {
+                        "name": "earliestMs",
+                        "type": "number",
+                        "kind": "number"
+                      },
+                      {
+                        "name": "latestMs",
+                        "type": "number",
+                        "kind": "number"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "transit",
+                  "type": "TransitRide",
+                  "kind": "object",
+                  "schema": {
+                    "component": "schema-card",
+                    "title": "TransitRide",
+                    "description": "A dated vehicle trip and its relevant visits. An onboard start already occupies the vehicle.",
+                    "fields": [
+                      {
+                        "name": "tripKey",
+                        "type": "string",
+                        "kind": "identifier"
+                      },
+                      {
+                        "name": "serviceDate",
+                        "type": "string",
+                        "kind": "text"
+                      },
+                      {
+                        "name": "routeLabel",
+                        "type": "string",
+                        "kind": "text"
+                      },
+                      {
+                        "name": "boarding",
+                        "type": "\"alreadyOnboard\" | \"board\" | \"staySeated\"",
+                        "kind": "choice"
+                      },
+                      {
+                        "name": "boardSequence",
+                        "type": "number",
+                        "kind": "number",
+                        "optional": true
+                      },
+                      {
+                        "name": "alightSequence",
+                        "type": "number",
+                        "kind": "number"
+                      }
+                    ]
+                  },
+                  "optional": true
+                },
+                {
+                  "name": "timingBasis",
+                  "type": "\"scheduled\" | \"predicted\" | \"modeled\"",
+                  "kind": "choice"
+                },
+                {
+                  "name": "observedAtMs",
+                  "type": "number",
+                  "kind": "number",
+                  "optional": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "referenceItineraryId",
+      "type": "string",
+      "kind": "reference",
+      "optional": true
+    },
+    {
+      "name": "unavailable",
+      "type": "UnavailableOption[]",
+      "kind": "collection",
+      "schema": {
+        "component": "schema-card",
+        "title": "UnavailableOption",
+        "description": "Explains a missing cell under a stop. Excluded from itinerary rankings.",
+        "fields": [
+          {
+            "name": "tripKey",
+            "type": "string",
+            "kind": "identifier"
+          },
+          {
+            "name": "visitSequence",
+            "type": "number",
+            "kind": "number"
+          },
+          {
+            "name": "mode",
+            "type": "string",
+            "kind": "text"
+          },
+          {
+            "name": "reason",
+            "type": "string",
+            "kind": "text"
+          }
+        ]
+      }
+    }
+  ]
+}
+```
+
+Compute walking time from walking legs, vehicle changes from boardings, and arrival from the last leg. Use the first alighting visit to group exits on the selected train. The timing basis and observation time explain what the rider can trust. Expand the mode-specific detail when routing needs to show dock availability, pickup assumptions or walking instructions. The planner can store one shared train prefix internally and still deliver self-contained itineraries to the view.
+
+### Which names come from transit planning?
+
+OpenTripPlanner represents a rider’s full alternative as an **itinerary** with ordered **legs**. Its leg can carry the trip, endpoints and intermediate stop calls. GTFS uses **route** for the service, **trip** for an individual scheduled run, and **stop times** for the ordered visits. Two F trains can therefore have the same route and distinct trip instances. Bind live observations to the service day as well as trip identity. [OpenTripPlanner itinerary](https://docs.opentripplanner.org/api/dev-2.x/graphql-gtfs/types/Itinerary), [leg](https://docs.opentripplanner.org/api/dev-2.x/graphql-gtfs/types/Leg) and [GTFS Schedule reference](https://gtfs.org/documentation/schedule/reference/)
+
+Directions APIs use other conventions. Google calls the entire alternative a route and partitions legs at requested stopovers. Its waypoints constrain where to go. A UI built from waypoint IDs alone would lose whether the rider stays seated, walks between platforms, or waits for another train. Adopt the transit-planner vocabulary here. JourneyPlan, TransitRide, UnavailableOption and the reference ID are local design choices. [Google Routes response model](https://developers.google.com/maps/documentation/routes/understand-route-response)
+
+### How much flexibility should we build now?
+
+| Representation | What it buys | What costs more |
+|---|---|---|
+| Special stay-aboard record plus exit rows | Quick to calculate a single train’s walking comparison | A transfer can be both the original plan and an alternative. Two result types then need the same leg rendering, refresh handling and ETA rules. |
+| Complete itineraries and an optional reference ID | A single renderer and comparison rule cover onboard decisions, different first trains and transfers. Absolute arrivals remain meaningful without a reference. | Shared prefixes can repeat in the response. Preserve identity across refreshes and bound the number of alternatives returned. |
+| Branching graph exposed to the UI | Compact shared prefixes and useful internal timetable-search state | The UI must reconstruct valid full paths, resolve connection timing and choose distinct alternatives. Keep that complexity in the search implementation until measurements justify sharing it. |
+
+**Recommendation.** Use complete itineraries at the UI boundary now. For the onboard case, default to the feasible stay-on-this-train-and-walk itinerary. For address entry, include the initial walk and boarding wait from the same departure time in every candidate. When the rider chooses a subway plan, that complete itinerary becomes the reference, including any transfers. Before selection, show absolute arrivals and leave the reference unset. A selected train constrains the first ride. A selected itinerary identifies a whole plan. Changing the comparison reference changes the deltas without rerouting.
+
+When a reference expires, retain a timestamped prior view while recalculating, then clear its ID if the new set lacks that itinerary. Keep the remaining arrivals visible and label any new reference explicitly. Once rail alternatives include transfers, search all feasible downstream decisions in the chosen horizon, including riding through a previously suggested transfer station. Compare paths from the same rider state, destination and snapshot. Deduplicate equal leg sequences while preserving different trips that serve the same stops. Prove the model first with R, T and W, then delay Q2 and switch the reference. Neither operation requires a new schema.
+
 ## How does the rider select a train?
 
 The address search returns a candidate for each reachable boarding. A tap on the live subway map identifies the rider’s exact train instance. Both paths carry the destination into the same per-stop comparison. Two F trains can yield different bus connections, even when they serve the same platforms.
@@ -35,329 +399,6 @@ legend:
 
 Keep the trip instance, boarding or current position and ordered stop visits together. A route letter identifies a service. The instance identifies the particular train and its arrival times. When a rider opens one address-search candidate, the exit table uses that candidate’s subway baseline.
 
-## Follow the objects through one exit decision
-
-The next two data-flow canvases show a target implementation. The selected-train record already comes out of the tested selector. The itinerary context, baseline and exit-result records describe proposed interfaces. Click a field such as remainingCalls or legs to inspect one member.
-
-### From a selected train to a door-time baseline
-
-The rider picks the 08:40 F. Another F with the same route letter has a different trip key. Address search also records which itinerary the rider picked, because two itineraries can board the same train and transfer at different places. The map entry starts the comparison at the rider’s current visit.
-
-```mermaid
-flowchart TB
- selected[SelectedTrain] --> calculate[Compute baseline]
- itinerary[Chosen itinerary] --> calculate
- paths[Access paths] --> calculate
- calculate --> baseline[Baseline]
-```
-
-```portable-canvas
-{
-  "title": "What anchors all exit comparisons?",
-  "kinds": {
-    "selected": "output",
-    "itinerary": "source",
-    "paths": "source",
-    "calculate": "producer",
-    "baseline": "output"
-  },
-  "legend": {
-    "entries": [
-      {
-        "kind": "output"
-      },
-      {
-        "kind": "source"
-      },
-      {
-        "kind": "producer"
-      }
-    ]
-  }
-}
-```
-
-```portable-nodes
-{
-  "selected": {
-    "component": "schema-card",
-    "title": "SelectedTrain",
-    "description": "Current selector output. Type names describe plain JavaScript records.",
-    "fields": [
-      {
-        "name": "destination",
-        "type": "Waypoint",
-        "kind": "object",
-        "schema": {
-          "component": "schema-card",
-          "title": "Waypoint",
-          "description": "Coordinates for a confirmed destination.",
-          "fields": [
-            {
-              "name": "lat",
-              "type": "number",
-              "kind": "number"
-            },
-            {
-              "name": "lon",
-              "type": "number",
-              "kind": "number"
-            }
-          ]
-        }
-      },
-      {
-        "name": "tripKey",
-        "type": "string",
-        "kind": "identifier"
-      },
-      {
-        "name": "remainingCalls",
-        "type": "StopVisit[]",
-        "kind": "collection",
-        "schema": {
-          "component": "schema-card",
-          "title": "StopVisit",
-          "description": "One alightable or pass-through call. Sequence distinguishes repeat visits.",
-          "fields": [
-            {
-              "name": "sequence",
-              "type": "number",
-              "kind": "number"
-            },
-            {
-              "name": "stopId",
-              "type": "string",
-              "kind": "identifier"
-            },
-            {
-              "name": "arrival",
-              "type": "number",
-              "kind": "number"
-            },
-            {
-              "name": "canAlight",
-              "type": "boolean",
-              "kind": "choice"
-            }
-          ]
-        }
-      }
-    ]
-  },
-  "baseline": {
-    "component": "schema-card",
-    "title": "Baseline",
-    "description": "Proposed. Ride the selected itinerary to its planned exit and walk to the same door.",
-    "fields": [
-      {
-        "name": "itineraryId",
-        "type": "string",
-        "kind": "identifier"
-      },
-      {
-        "name": "legId",
-        "type": "string",
-        "kind": "identifier"
-      },
-      {
-        "name": "plannedExitSequence",
-        "type": "number",
-        "kind": "number"
-      },
-      {
-        "name": "doorArrivalMs",
-        "type": "number",
-        "kind": "number"
-      }
-    ]
-  },
-  "itinerary": {
-    "component": "card",
-    "title": "Chosen itinerary",
-    "body": "Service day, leg identity, transfer waits and planned alighting visit for each leg."
-  },
-  "paths": {
-    "component": "card",
-    "title": "Access paths",
-    "body": "Verified platform-to-street and final walking durations to the confirmed door."
-  },
-  "calculate": {
-    "component": "card",
-    "title": "Compute baseline",
-    "body": "Sum the remaining train and transfer legs, exit and final walk. Bound each leg’s exit candidates by its planned alighting visit."
-  }
-}
-```
-
-A cold or ambiguous live join has consequences upstream. The rail adapter reads the directional stops and times from Subwhere, then matches the schedule’s service day, direction and ordered visits. A clock time and route letter alone cannot identify a train. Preserve the rider’s exact map selection as unresolved when the join fails. Scheduled address candidates can still proceed with their timing basis visible.
-
-### From a stop visit to one comparable row
-
-At C, carry the 08:48 train arrival into every finish mode. The navigation graph puts the rider at the bus curb at 08:52. With the illustrated boarding margin of zero, the 08:54 service qualifies. The legs end at the door at 09:01. Against a 09:01 baseline the difference is zero. When train arrival slips to 08:51, curb arrival becomes 08:55 and that departure falls out of the search.
-
-```mermaid
-flowchart TB
- call[Train call and egress] --> evaluate[Evaluate a finish mode]
- evidence[Mode inputs] --> evaluate
- evaluate --> row[ExitOption]
- row --> compare[Compare at the door]
- baseline[Baseline] --> compare
-```
-
-```portable-canvas
-{
-  "title": "Which data changes the result at stop C?",
-  "kinds": {
-    "call": "source",
-    "evidence": "source",
-    "evaluate": "producer",
-    "row": "output",
-    "baseline": "output",
-    "compare": "consumer"
-  },
-  "legend": {
-    "entries": [
-      {
-        "kind": "source"
-      },
-      {
-        "kind": "producer"
-      },
-      {
-        "kind": "output"
-      },
-      {
-        "kind": "consumer"
-      }
-    ]
-  }
-}
-```
-
-```portable-nodes
-{
-  "call": {
-    "component": "card",
-    "title": "Train call and egress",
-    "body": "Trip key, visit sequence, predicted or scheduled arrival, and walk to a reachable street waypoint."
-  },
-  "evidence": {
-    "component": "card",
-    "title": "Mode inputs",
-    "body": "Walk paths, bus departures with downstream calls, available dock pairs and ride times, or pickup and drive ranges."
-  },
-  "evaluate": {
-    "component": "card",
-    "title": "Evaluate a finish mode",
-    "body": "Build the ordered legs. Emit an unavailable result with a rider-readable reason when the path fails."
-  },
-  "row": {
-    "component": "schema-card",
-    "title": "ExitOption",
-    "description": "Proposed feasible row. An unavailable row carries the same identity and a reason in place of times and legs.",
-    "fields": [
-      {
-        "name": "itineraryId",
-        "type": "string",
-        "kind": "identifier"
-      },
-      {
-        "name": "legId",
-        "type": "string",
-        "kind": "identifier"
-      },
-      {
-        "name": "sequence",
-        "type": "number",
-        "kind": "number"
-      },
-      {
-        "name": "mode",
-        "type": "\"walk\" | \"bike\" | \"bus\" | \"car\"",
-        "kind": "choice"
-      },
-      {
-        "name": "legs",
-        "type": "Leg[]",
-        "kind": "collection",
-        "schema": {
-          "component": "schema-card",
-          "title": "Leg",
-          "description": "Proposed. Absolute start and end bounds for a piece of the trip.",
-          "fields": [
-            {
-              "name": "activity",
-              "type": "string",
-              "kind": "text"
-            },
-            {
-              "name": "from",
-              "type": "string",
-              "kind": "text"
-            },
-            {
-              "name": "to",
-              "type": "string",
-              "kind": "text"
-            },
-            {
-              "name": "startMinMs",
-              "type": "number",
-              "kind": "number"
-            },
-            {
-              "name": "startMaxMs",
-              "type": "number",
-              "kind": "number"
-            },
-            {
-              "name": "endMinMs",
-              "type": "number",
-              "kind": "number"
-            },
-            {
-              "name": "endMaxMs",
-              "type": "number",
-              "kind": "number"
-            }
-          ]
-        }
-      },
-      {
-        "name": "doorEarliestMs",
-        "type": "number",
-        "kind": "number"
-      },
-      {
-        "name": "doorLatestMs",
-        "type": "number",
-        "kind": "number"
-      }
-    ]
-  },
-  "baseline": {
-    "component": "card",
-    "title": "Baseline",
-    "body": "Stay-aboard door arrival for this itinerary and the same destination."
-  },
-  "compare": {
-    "component": "card",
-    "title": "Rider comparison",
-    "body": "Subtract baseline arrival from each door-time bound. Negative values mean earlier. Keep unavailable rows visible."
-  }
-}
-```
-
-| Handoff | Producer supplies | Running Late NYC produces |
-|---|---|---|
-| Bus session → planner | Versioned service date and trip identity, boarding sequence and time, eligible downstream calls, scheduled or predicted basis and observation time | Curb walk, wait, bus ride, final walk, door arrival |
-| Bike poller → planner | Dock IDs and locations, rent/return flags, e-bike and open-dock counts at observation time | Reachable dock pair, ride estimate and both walks, or an unavailable reason |
-| Street graph → planner | Mode-specific connectivity, travel times and reachable curb or entrance waypoints | Walk-only finish or car interval that includes walking, pickup wait and driving |
-| Planner → results view | One calculation with a selected itinerary, static release IDs, input timestamps, baseline and results | A row per visit and mode with arrival bounds, signed difference and freshness |
-
-A refresh belongs to one selection and one calculation. Replace its baseline and rows together. If only the bus prediction goes stale, compute that leg with a compatible schedule and label it. If the rider has already selected another train, discard the older calculation when it finishes.
-
 ## What the two repositories give us today
 
 Running Late NYC’s product research starts aboard a particular train and compares an early e-bike exit at each remaining stop with riding to the nearest station and walking. It proposes nearby-dock walk tables, historical e-bike times with a fallback for sparse pairs, and small cached frames for intermittent connectivity. The first planner module now converts a tapped trip or reachable boarding options into the common selection. The checkout also contains the original research and delivery plan. Origin-to-destination subway planning and the per-stop comparison still need implementations.
@@ -368,11 +409,13 @@ Subwhere already implements two live pollers in one Cloudflare Worker and a sepa
 version: 1
 recipe: architecture
 vocabulary:
+  aggregate: {label: Plan or alternative}
+  detail: {label: Journey detail}
   source: {label: Source data}
   producer: {label: Processing step}
   output: {label: Produced data}
   consumer: {label: Application}
-presentation: {source: data, producer: action, output: artifact, consumer: code}
+presentation: {aggregate: artifact, detail: data, source: data, producer: action, output: artifact, consumer: code}
 ```
 
 ```mermaid
@@ -488,12 +531,12 @@ The MTA key request form asks for your name and email. Optional project details 
 
 Refresh street topology on extract changes, entrances and docks on inventory changes, timetables on schedule releases, and live observations independently. Publish versioned assets behind a manifest so a client can cache them before losing signal underground.
 
-## Compute one baseline, then branch at every reachable stop
+## Generate alternatives from the same rider state
 
 1. Given both confirmed addresses and a departure time, find walk-accessible origin and destination platforms. Run a timetable search over ordered subway trips and permitted transfers. Include entrance, wait, transfer and egress time when choosing the earliest door arrival. Express the chosen itinerary as ordered boarding and alighting events, including any changes of train.
 2. Overlay matched live predictions where available. Match direction, service date and stopping pattern as well as trip identity. Subwhere’s render frame covers upcoming stops within its prediction horizon. Use the timetable for the rest and label the source. Respect express patterns, skipped stops and changed transfers.
 3. At each alightable stop on each selected train leg, carry forward the **same arrival instant** from the shared prefix. Add exit time once. Evaluate walking directly, riding a feasible dock pair, taking a direct bus with downstream egress, and taking a car from a reachable pickup. Search bus departures at or after curb arrival plus boarding margin. Permit GTFS service-day times beyond 24:00 in America/New_York.
-4. For every feasible stop and mode return legs, arrival or range, difference from baseline, timing basis and observation age. Keep unavailable cells with a reason such as “no return dock” or “last bus has left.” Rank by arrival and keep the subway baseline visible. When a refresh changes the train itinerary, recompute the baseline and all branches against the same data versions.
+4. For every feasible stop and mode return legs, arrival or range, timing basis and observation age. Keep unavailable cells with a reason such as “no return dock” or “last bus has left.” Derive comparison deltas in the view whenever a reference itinerary is present. When a refresh changes the train itinerary, recompute the baseline and all branches against the same data versions.
 
 ## First implementation slice
 
