@@ -22,6 +22,17 @@ description: Riders can compare ways to reach their destination.
 ```
 
 
+### Blank view
+
+```yaml rhidoc-feature
+prefix: BLANK
+name: Blank view
+description: Riders can start a journey from the map.
+parent: JP
+```
+
+- **BLANK1.** [p] The app offers a blank view before a journey is set up.
+
 ### Starting a journey
 
 ```yaml rhidoc-feature
@@ -36,6 +47,17 @@ parent: JP
 - **ENTRY3.** [p] Both entries resolve to a selected train.
 - **ENTRY4.** [p] Address entry can yield multiple candidate trains.
 
+#### Journey setup
+
+```yaml rhidoc-feature
+prefix: SETUP
+name: Journey setup
+description: Riders can establish their starting point and destination.
+parent: ENTRY
+```
+
+- **SETUP1.** [p] The app offers a view for setting up the journey endpoints.
+
 ### Comparing options
 
 ```yaml rhidoc-feature
@@ -48,6 +70,17 @@ parent: JP
 - **OPT1.** [p] The comparison includes the subway itinerary.
 - **OPT2.** [p] The rider can compare walking, Citi Bike, bus and car finishes at subway stops.
 - **OPT3.** [p] Car travel time serves as a rideshare estimate.
+
+#### Viewing itineraries
+
+```yaml rhidoc-feature
+prefix: RESULT
+name: Viewing itineraries
+description: Riders can inspect the itineraries for the journey they set up.
+parent: OPT
+```
+
+- **RESULT1.** [p] The app offers a view for browsing the journey’s itineraries.
 
 #### Itinerary map
 
@@ -62,6 +95,11 @@ parent: OPT
 - **MAP2.** [p] Pressing an inactive itinerary on the map selects it.
 - **MAP3.** [p] The map uses a two-dimensional view.
 - **MAP4.** [p] The interface uses the flat color treatment of the Luminous Portable artifact.
+
+- **MAP5.** [p] The map keeps the current train line and its stops visible when the rider selects another itinerary.
+- **MAP6.** [p] The map can show itinerary-specific details only while that itinerary is selected.
+- **MAP7.** [p] Inactive itinerary paths use grey.
+- **MAP8.** [p] The selected itinerary is highlighted with color.
 
 #### Options drawer
 

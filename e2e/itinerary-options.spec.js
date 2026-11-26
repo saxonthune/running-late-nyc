@@ -38,7 +38,7 @@ test("MAP2 and LIST1: both surfaces select the same itinerary", async ({
 
 test("inactive bike path is directly selectable", async ({ page }) => {
   await page.goto("/");
-  const segment = page.locator(".tone-bike .segment.bike");
+  const segment = page.locator("[data-option=bike] .segment.bike");
   const point = await segment.evaluate((path) => {
     const pt = path.getPointAtLength(path.getTotalLength() * 0.65);
     const { x, y } = pt.matrixTransform(path.getScreenCTM());
@@ -48,4 +48,28 @@ test("inactive bike path is directly selectable", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Bike from 14 St" }),
   ).toBeVisible();
+});
+
+test("train context persists as itinerary detail moves between options", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const stops = page.locator(".train-stop text");
+  for (const name of ["Select Bike from 14 St", "Select Car from 14 St"]) {
+    await page.getByRole("button", { name }).click();
+    await expect(stops).toHaveText(["W 4 St", "14 St", "23 St", "34 St"]);
+    await expect(page.locator(".train-line")).toBeVisible();
+    const inactive = page.locator('.route[data-selected="false"]');
+    expect(
+      await inactive
+        .locator(".segment")
+        .evaluateAll((paths) => [
+          ...new Set(paths.map((path) => getComputedStyle(path).stroke)),
+        ]),
+    ).toEqual(["rgb(133, 133, 133)"]);
+    await expect(inactive.locator(".leg-change")).toHaveCount(0);
+    await expect(
+      page.locator('.route[data-selected="true"] .leg-change').first(),
+    ).toBeVisible();
+  }
 });

@@ -1,4 +1,5 @@
 import { createSignal, onCleanup } from "solid-js";
+import { legStroke, mapPolicy } from "./map-policy.mjs";
 import geography from "../data/midtown-map.json";
 import { summarize } from "../planner/itinerary-summary.mjs";
 
@@ -39,6 +40,7 @@ export function JourneyMap(props) {
   const points = props.plan.itineraries.flatMap((option) =>
     option.legs.flatMap((leg) => leg.points.map(xy)),
   );
+  points.push(...props.plan.trainLine.points.map(xy));
   const xs = points.map((p) => p[0]),
     ys = points.map((p) => p[1]);
   const left = Math.min(...xs),
@@ -59,18 +61,43 @@ export function JourneyMap(props) {
     door = xy(props.plan.destination.point);
   function route(option, active) {
     return (
-      <g class={"route " + option.tone} aria-hidden="true">
+      <g
+        class="route"
+        data-option={option.id}
+        data-selected={String(active)}
+        aria-hidden="true"
+      >
         {option.legs.map((leg) => (
           <path
             d={line(leg.points)}
             class={"segment " + leg.mode}
             style={{
-              stroke: active ? "var(--ink-route)" : "var(--soft-route)",
+              stroke: legStroke(leg.mode, active),
               "stroke-width": active ? 6 : 4,
             }}
             onClick={() => props.onSelect(option.id)}
           />
         ))}
+        {active &&
+          mapPolicy.showSelectedLegChanges &&
+          option.legs.slice(1).map((leg) => {
+            const [x, y] = xy(leg.points[0]);
+            return (
+              <circle
+                class="leg-change"
+                cx={x}
+                cy={y}
+                r="5"
+                fill="white"
+                stroke={legStroke(leg.mode, true)}
+                stroke-width="3"
+              >
+                <title>
+                  {leg.label} from {leg.from}
+                </title>
+              </circle>
+            );
+          })}
         {option.legs.map((leg) => (
           <path
             class="hit"
@@ -104,6 +131,17 @@ export function JourneyMap(props) {
               {name}
             </text>
           ))}
+          {mapPolicy.showTrainLine && (
+            <path
+              class="train-line"
+              d={line(props.plan.trainLine.points)}
+              fill="none"
+              stroke={props.plan.trainLine.color}
+              stroke-width="11"
+              stroke-linejoin="round"
+              stroke-linecap="round"
+            />
+          )}
           {props.plan.itineraries
             .filter((i) => i.id !== props.active)
             .map((i) => route(i, false))}
@@ -111,6 +149,39 @@ export function JourneyMap(props) {
             props.plan.itineraries.find((i) => i.id === props.active),
             true,
           )}
+          {mapPolicy.showTrainStops &&
+            props.plan.trainLine.stops.map((stop) => {
+              const [x, y] = xy(stop.point);
+              return (
+                <g class="train-stop" pointer-events="none">
+                  <circle
+                    cx={x}
+                    cy={y}
+                    r="5"
+                    fill="#fffaf1"
+                    stroke={props.plan.trainLine.color}
+                    stroke-width="2"
+                  />
+                  <text
+                    class="station-name"
+                    style={{ "font-size": `${11 / scale()}px` }}
+                    text-anchor={
+                      x < center[0] - (size()[0] / 2 - 58) / scale()
+                        ? "start"
+                        : "end"
+                    }
+                    x={
+                      x < center[0] - (size()[0] / 2 - 58) / scale()
+                        ? x + 14
+                        : x - 12
+                    }
+                    y={y + 4}
+                  >
+                    {stop.name}
+                  </text>
+                </g>
+              );
+            })}
           <circle
             cx={origin[0]}
             cy={origin[1]}
@@ -120,10 +191,7 @@ export function JourneyMap(props) {
             stroke-width="3"
           />
           <text class="marker" x={origin[0]} y={origin[1] + 5}>
-            F
-          </text>
-          <text class="station-name" x={origin[0] + 17} y={origin[1] + 5}>
-            W 4 St
+            {props.plan.trainLine.label}
           </text>
           <text class="station-name" x={door[0] + 13} y={door[1] + 5}>
             E 23 St
@@ -142,10 +210,12 @@ export function JourneyMap(props) {
         const [x, y] = xy(i.labelPoint ?? i.legs.at(-1).points[0]);
         return (
           <button
-            class={"map-label " + i.tone}
+            class="map-label"
             aria-label={"Select " + i.name}
             aria-pressed={String(props.active === i.id)}
             style={{
+              background:
+                props.active === i.id ? mapPolicy.selectedStroke : "#626262",
               left: `calc(50% + ${(x - center[0]) * scale()}px)`,
               top: `calc(50% + ${(y - center[1]) * scale()}px)`,
             }}

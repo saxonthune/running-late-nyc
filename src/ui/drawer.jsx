@@ -1,4 +1,5 @@
 import { createSignal } from "solid-js";
+import { mapPolicy } from "./map-policy.mjs";
 import { summarize } from "../planner/itinerary-summary.mjs";
 
 export function ItineraryDrawer(props) {
@@ -49,7 +50,10 @@ export function ItineraryDrawer(props) {
         <div>
           <span class="eyebrow">Selected itinerary</span>
           <h2>
-            <i class={"swatch " + active().tone}></i>
+            <i
+              class="swatch"
+              style={{ background: mapPolicy.selectedStroke }}
+            />
             {active().name}
           </h2>
           <div class="modes">
@@ -82,7 +86,15 @@ export function ItineraryDrawer(props) {
               aria-pressed={String(props.active === option.id)}
               onClick={() => props.onSelect(option.id)}
             >
-              <i class={"swatch " + option.tone}></i>
+              <i
+                class="swatch"
+                style={{
+                  background:
+                    props.active === option.id
+                      ? mapPolicy.selectedStroke
+                      : mapPolicy.inactiveStroke,
+                }}
+              />
               <span>
                 {option.name}
                 <small>Arrive {summary.arrival} AM</small>

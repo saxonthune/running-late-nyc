@@ -5,6 +5,7 @@ Compare the time to a NYC destination if you stay on the subway or get off and w
 Planned web address: `runninglate.saxon.zone`. The first planner module and its tests run locally with `node --test`. Address search, live map selection, street routing and the public site are implementation milestones.
 
 - [Implementation plan](.rhidoc/01-product/02-implementation-plan.md)
+- [Autonomous implementation goal](GOAL.md)
 - [Standalone bus session handoff](.rhidoc/01-product/03-bus-handoff.md)
 - [Interactive architecture walkthrough](.luminous/artifacts/transit-routing/design.html)
 

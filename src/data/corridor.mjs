@@ -16,11 +16,22 @@ const ride = (to, end, points) => ({
 export const corridor = {
   destination: { name: "202 E 23rd St", point: door },
   origin: train,
+  // The visible corridor continues past every example exit.
+  trainLine: {
+    label: "F",
+    color: "#bc633e",
+    points: [...onTrain, twentythird, [-73.9878, 40.7497]],
+    stops: [
+      { name: "W 4 St", point: train },
+      { name: "14 St", point: fourteenth },
+      { name: "23 St", point: twentythird },
+      { name: "34 St", point: [-73.9878, 40.7497] },
+    ],
+  },
   referenceItineraryId: "walk",
   itineraries: [
     {
       id: "bike",
-      tone: "tone-bike",
       labelPoint: [-73.9903, 40.7346],
       name: "Bike from 14 St",
       legs: [
@@ -61,8 +72,7 @@ export const corridor = {
     },
     {
       id: "walk",
-      tone: "tone-walk",
-      labelPoint: [-73.9919, 40.7435],
+      labelPoint: [-73.9907, 40.7443],
       name: "Walk from 23 St",
       legs: [
         ride("23 St", "08:48", [...onTrain, twentythird]),
@@ -79,7 +89,6 @@ export const corridor = {
     },
     {
       id: "bus",
-      tone: "tone-bus",
       labelPoint: [-73.9861, 40.7407],
       name: "Bus from 23 St",
       legs: [
@@ -118,7 +127,6 @@ export const corridor = {
     },
     {
       id: "car",
-      tone: "tone-car",
       labelPoint: [-73.9899, 40.7366],
       name: "Car from 14 St",
       legs: [

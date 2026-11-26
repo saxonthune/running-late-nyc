@@ -7,7 +7,9 @@ deps: [doc01.02]
 
 # Shared bus producer session handoff
 
-Start a session in the sibling nyc-subwhere repository. Implement and test the scheduled-data slice first. Coordinate the shared fixture with Running Late NYC before adding live polling. The initial demonstration needs one corridor with two departures and one downstream stop. The production build must ingest all six MTA archives, including the separate MTA Bus Company archive.
+The producer shipped in the sibling nyc-subwhere-bus-producer worktree. See doc01.02 for the current consumer integration and the producer’s packages/bus/README.md for verified examples. The rest of this document preserves the original work package.
+
+Original instruction: start a session in the sibling nyc-subwhere repository. Implement and test the scheduled-data slice first. Coordinate the shared fixture with Running Late NYC before adding live polling. The initial demonstration needs one corridor with two departures and one downstream stop. The production build must ingest all six MTA archives, including the separate MTA Bus Company archive.
 
 ## Where the code goes
 

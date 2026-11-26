@@ -13,6 +13,16 @@ From two addresses and a departure time, find feasible boardings. Preserve sever
 
 The common input carries a destination waypoint, a service-day-specific trip key and ordered remaining alightable calls. The first module is `src/planner/train-selection.mjs`. Its map adapter expects upstream predictions for the selected train and the current instant. Its address adapter expects validated reachable boarding options. It preserves each option. A call has a visit sequence, stop ID, absolute arrival time and alighting eligibility. A transfer itinerary will additionally carry its downstream legs and door arrival in its ordered legs. Two options that share a first train can have different continuations.
 
+## Journey states and transitions
+
+| State | What the rider sees and does | Transition and recovery |
+|---|---|---|
+| Blank view | A 2D subway map with no active journey. Begin an address search or tap the exact train on the live map. | Either action opens setup with its known input. Canceling a new setup returns here. |
+| Journey setup | Enter or edit the destination and either the origin address or the selected train. Confirm geocoded places. Address entry can offer multiple reachable train instances. | A feasible journey opens results. Missing, ambiguous or unreachable endpoints stay editable. Preserve the draft during lookup. Canceling an edit restores the previous complete result. |
+| Viewing itineraries | The current line and stop labels persist. Feasible alternatives appear in grey, the active one in color. Its leg-change details follow selection. Select a path or drawer row to inspect it. | Editing endpoints returns to setup. Clearing the journey returns to blank. On refresh retain selection and reference independently by ID, reconcile disappearing trips, and keep the last complete result available offline with its age. |
+
+Represent the screen state as blank, setup with a draft and optional prior result, or results with a JourneyPlan and selected itinerary ID. Keep drawer expansion local to the results view. Publish a lookup only when it belongs to the latest draft. A blank-to-setup-to-results browser run from each entry, plus edit/cancel, no-results recovery and clear, is the acceptance check. Only the fixture-backed results view is implemented today.
+
 ## Delivery sequence for the Running Late NYC session
 
 | Slice | Work and dependencies | Demonstration required |
@@ -21,7 +31,7 @@ The common input carries a destination waypoint, a service-day-specific trip key
 | 2. Recorded corridor | Load a recorded Subwhere trips frame, matching directional platform catalog and a small schedule. Adapt epoch times and verify the service-date/trip join. Give each visit a stable sequence from its matched pattern. Treat ambiguous joins as unresolved. | Tap either of two same-line trains and get its own remaining stops. An expired selection offers a refresh or reselection. |
 | 3. Address itinerary | Confirm both geocodes, find walk-reachable entrances, then enumerate time-feasible boardings using service calendars, transfer times and downstream connections. Preserve scheduled and live timing basis. | A departure too early to reach is excluded. Two reachable boardings can be compared. A transfer itinerary includes its wait and final walk. |
 | 4. Baseline and walking | Build complete subway-to-door itineraries and select one reference ID per comparison. Cache pedestrian paths between entrances, stops and destination. Generate early exits plus feasible stay-aboard and transfer continuations within the search horizon. | Walk from two different exits and show door time and minutes saved relative to the same baseline. Test a river crossing and a missing entrance link. |
-| 5. Bus integration | Integrate the contract in doc01.03 using the fixture while the producer is in development. For each exit add platform egress and curb walk, apply a boarding margin, query departures, choose a downstream alighting point and add final walk. | Delay the train across the cutoff. The selected departure changes and the unaffected stop rows remain comparable. Scheduled service works with the live endpoint unavailable. |
+| 5. Bus integration | Consume the implemented Subwhere v1 departures API and its published test fixtures. For each exit add platform egress and curb walk, apply a boarding margin, query departures, choose a downstream alighting point and add final walk. | Delay the train across the cutoff. The selected departure changes and the unaffected stop rows remain comparable. Scheduled service works with the live endpoint unavailable. |
 | 6. Citi Bike | Join reachable origin and destination docks to Subwhere identity/status. Include unlock, ride, docking and both walks. Provide travel-time fallback for sparse historical pairs. | Reject disabled rentals, empty origin or closed/full return. Keep walking available and show age for viable bike estimates. |
 | 7. Car estimate | Route from a legal reachable pickup to a drop-off near the destination. Display pickup and driving ranges separately with the final walk. | An overlapping interval stays visible alongside the baseline. An unreachable pickup yields an explanation. |
 | 8. Refresh and rollout | Pin one static release per calculation and retain the last complete result offline. Record input ages, unresolved trip joins and discrepancies between predicted and observed arrivals. Validate recorded disruption and midnight scenarios. Serve the app from its own Worker with a read-through to shared transit data. | Stage one corridor, verify both entries on mobile, test cache rollover, then enable additional areas. Bind runninglate.saxon.zone to the app Worker after staging passes and verify HTTPS plus both entry paths. |
@@ -30,7 +40,13 @@ Each feasible comparison row renders one Itinerary from the JourneyPlan, includi
 
 ## Parallel ownership
 
-This session owns the app, navigation assets, rail itinerary search, comparison and domain rollout. The second session owns the producer, bus contract and shared timetable query in nyc-subwhere. Agree on the fixture and field names in doc01.03 before either consumer depends on production data. Use a same-origin proxy in the app Worker for shared reads. The Bus Time credential belongs to the producer.
+This session owns the app, navigation assets, rail itinerary search, comparison and domain rollout. The second session owns the producer, bus contract and shared timetable query in nyc-subwhere. Use the producer’s packages/contract/src/bus.ts and corridor fixture as the integration contract. Use a same-origin proxy in the app Worker for shared reads. The Bus Time credential belongs to the producer.
+
+### Bus consumer integration
+
+The shared implementation is in /home/saxon/code/github/saxonthune/nyc-subwhere-bus-producer, inspected at 547b68e. Use packages/bus/README.md, packages/contract/src/bus.ts and packages/contract/fixtures/bus-corridor-v1.json. Configure the producer origin per environment. Its documented local preview ports are examples.
+
+Resolve /api/bus/network for the query instant and load its curb index. For each reachable boarding curb, request /api/bus/departures with stopId, after and the pinned networkVersion. Page with nextCursor and an unchanged time window. Restart on an expired page (409). Interpret boarding.time and downstream time in epoch milliseconds, require canAlight, and retain scheduled/predicted basis and observedAt. Add egress and the final walk in Running Late NYC. The producer already reconciles live and scheduled service. At 08:52 on the fixture date, catch the 08:54 trip, reach the downstream curb at 08:59, then walk to the door. Moving boarding readiness past 08:54 must move the option to 09:04. Verify a schedule-only read and a live or recorded prediction through the same adapter.
 
 ## Execution brief
 
@@ -38,7 +54,7 @@ Resume from the first milestone whose demonstration has no recorded pass. Use th
 
 ### Starting evidence, November 26, 2026
 
-At upstream revision d5a1548 the project held research. In the carried-forward working files, `node --test` passes three tests in `src/planner/train-selection.test.mjs`. They exercise the selector with prepared calls, multiple boardings, past calls and a bad visit reference. That initial slice exercised the selector in isolation. The map and drawer now run with a sample plan. Timetable path search, the GTFS join and routing-derived arrival times remain open. Subwhere’s production source at 9ba43db has the train and bike readers. Its subway frame contains directional stop IDs and clock times. It omits the schedule service date and visit sequence our selector needs. Current bus consumer assumptions are in doc01.03. The other session owns the producer’s final schema and fixture.
+At upstream revision d5a1548 the project held research. In the carried-forward working files, `node --test` passes three tests in `src/planner/train-selection.test.mjs`. They exercise the selector with prepared calls, multiple boardings, past calls and a bad visit reference. That initial slice exercised the selector in isolation. The map and drawer now run with a sample plan. Timetable path search, the GTFS join and routing-derived arrival times remain open. Subwhere’s production source at 9ba43db has the train and bike readers. Its subway frame contains directional stop IDs and clock times. It omits the schedule service date and visit sequence our selector needs. The original producer brief is in doc01.03. The implemented consumer boundary is documented below.
 
 ### Next change to pick up
 
@@ -75,12 +91,14 @@ Use absolute epoch milliseconds for event times and explicit milliseconds for du
 
 ### Working independently
 
-For each change, enter the current task worktree and inspect the current commit, tests and producer contract. Take the first runnable outcome above. Keep a small dated entry below with the commit, scenario or command, observed result, fixture versus real source, and next uncovered boundary. Run existing selection tests alongside the affected integration case. Keep the bus adapter fixture-backed until the producer supplies its published version and verify the real response against the same case. Continue walk, bike and car work during that interval. Record unresolved data gaps where they affect a result. Changes to either rider entry path, the four supported modes or the bus ownership boundary need a product decision.
+For each change, enter the current task worktree and inspect the current commit, tests and producer contract. Take the first runnable outcome above. Keep a small dated entry below with the commit, scenario or command, observed result, fixture versus real source, and next uncovered boundary. Run existing selection tests alongside the affected integration case. Exercise the adapter against the producer fixture and then against its Worker through the same app read path. Continue walk, bike and car work during that interval. Record unresolved data gaps where they affect a result. Changes to either rider entry path, the four supported modes or the bus ownership boundary need a product decision.
 
 | Evidence date | Scope exercised | Result | Next boundary |
 |---|---|---|---|
 | 2026-11-26 | Local selection module, node --test, synthetic trip visits | 3 passed. Two entry adapters agree for the same remaining visits. | Real frame-to-schedule join and first browser walking comparison. |
 | 2026-11-26 | Sample UI, production build, npm run test:ui | Four Chromium checks passed across phone and desktop viewports, including direct path selection, drawer pull, selection sync and car range. | Replace sample inputs with verified corridor calls and computed exit paths. |
+| 2026-11-26 | Local producer Worker on port 8797, v1 network afc9bd40dac60c643046, curb 404160, after 1795713300000 | A pinned departures query returned one scheduled M42 boarding at 1795713953000 with six downstream calls. | Connect this read through the Running Late NYC adapter. |
+| 2026-11-26 | Sample corridor map, npm test and npm run test:ui | Three planner checks and six browser cases passed. The corridor line and four stop labels persist across itinerary selections. | Apply the display policy to resolved train geometry and real stop visits. |
 
 ## Comparison contract for the first browser slice
 
@@ -102,3 +120,14 @@ The working local UI starts with an onboard rider and a confirmed destination. I
 The page uses Solid 2.0.4, the matching web renderer and the Solid Vite plugin. Docierge entry solid-2 at c32486f describes the v2 migration and renderer. The installed versions are pinned in the lockfile. Map drawing, drawer gestures, sample inputs and comparison arithmetic have separate source files. Feature identifiers live with the product requirements and the browser checks for their behavior.
 
 The first recorded-corridor milestone still needs the actual frame-to-schedule join, street access times and map entry for selecting a live train. The current map lets the rider select an itinerary after train selection.
+
+
+## Finish and release checks
+
+1. Exercise both entry paths with real NYC inputs and verify exact trip identity, reachable boardings, downstream stop order and transfer feasibility. Show a useful recovery for ambiguous matches, stale feeds and missing access paths.
+2. Compare stay-aboard, transfer and walk, bike, bus and estimated car alternatives at one destination. Validate calculated times against a dated fixture, then check real feed identity, timing basis and data freshness. Show unavailable reasons and the car range.
+3. Verify state transitions, persistent rail context, selectable grey alternatives and selected-leg detail on phone and desktop. The prototype display switches live in src/ui/map-policy.mjs. Selected-mode coloring is an optional experiment.
+4. Build citywide versioned navigation inputs, exercise trips across borough boundaries and retain coherent comparisons across service-day and release changes. Record performance with the stated network size and viewport.
+5. Build and stage the application Worker, exercise the public entry paths and shared-data proxy, then verify HTTPS at runninglate.saxon.zone under authorized deployment access. Record the revision, commands, scenario results and any remaining external deployment dependency.
+
+The reusable autonomous implementation prompt is in GOAL.md at the project root.

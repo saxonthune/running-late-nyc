@@ -163,24 +163,11 @@ h1 {
   stroke-width: 18;
   cursor: pointer;
 }
-.tone-bike {
-  --ink-route: #735075;
-  --soft-route: #ab90ac;
-}
-.tone-walk {
-  --ink-route: #34776a;
-  --soft-route: #789f92;
-}
-.tone-bus {
-  --ink-route: #9d5825;
-  --soft-route: #bb926e;
-}
 .map-label {
   position: absolute;
   transform: translate(-50%, -50%);
   color: #fff;
   border: 0;
-  background: var(--ink-route);
   padding: 5px 10px;
   border-radius: 7px;
   font-size: 13px;
@@ -258,7 +245,6 @@ h2 {
   width: 16px;
   height: 6px;
   border-radius: 4px;
-  background: var(--ink-route);
   flex: none;
 }
 .modes {
@@ -352,10 +338,6 @@ h2 {
   inset: -8px -3px;
 }
 
-.tone-car {
-  --ink-route: #485e87;
-  --soft-route: #91a1b8;
-}
 .timing > span {
   display: block;
   max-width: 17ch;
