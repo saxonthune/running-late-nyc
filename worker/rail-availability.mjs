@@ -39,7 +39,8 @@ export function coverage(feeds, now) {
     for (const period of periods) {
       routes.set(period.routeId, {
         asOf,
-        start: Number(period.replacementPeriod?.start) * 1000 || asOf,
+        // GTFS TimeRange omits the start when the interval includes earlier trips.
+        start: Number(period.replacementPeriod?.start ?? 0) * 1000,
         end: Number(period.replacementPeriod?.end) * 1000,
         records: new Map(),
       });
@@ -56,13 +57,10 @@ export function coverage(feeds, now) {
           .filter((c) => c.scheduleRelationship === 1)
           .map((c) => c.stopId),
       );
-      routes
-        .get(t.routeId)
-        .records.set(key, {
-          canceled:
-            t.scheduleRelationship === 3 || t.scheduleRelationship === 7,
-          skipped,
-        });
+      routes.get(t.routeId).records.set(key, {
+        canceled: t.scheduleRelationship === 3 || t.scheduleRelationship === 7,
+        skipped,
+      });
     }
   }
   return routes;

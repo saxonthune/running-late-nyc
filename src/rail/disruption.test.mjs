@@ -42,6 +42,15 @@ test("a fresh MTA replacement window cancels absent starts, limits changes to th
   );
   input.entity[0].tripUpdate.trip.scheduleRelationship = 3;
   assert.ok(availabilityFor(trip, coverage([input], 100000)).canceled);
+  delete input.header.nyctFeedHeader.tripReplacementPeriod[0].replacementPeriod
+    .start;
+  assert.equal(
+    availabilityFor(
+      { ...trip, raw: "absent", first: 90000 },
+      coverage([input], 100000),
+    ).canceled,
+    true,
+  );
   assert.equal(coverage([input], 400000).size, 0);
 });
 test("after midnight retains the previous service date and spring DST uses noon minus twelve hours", () => {
