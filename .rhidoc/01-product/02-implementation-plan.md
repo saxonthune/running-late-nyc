@@ -146,3 +146,30 @@ The reusable autonomous implementation prompt is in GOAL.md at the project root.
 **2026-11-26, shared producer deployed.** subwhere.saxon.zone began serving bus v1 network b71aedf3304752b77422 during verification. The Running Late NYC staging Worker proxied this release and its curb assets. The 390 px browser run at staging version f85b0164-99cd-4534-a34f-d64b9e337472 selected F run 078950, computed 60 options, selected another row, canceled an edit and restored that selection after an offline reload. It found 112 address candidates from 300 Jay Street to 202 East 23 Street. Selecting an A train yielded 67 options and a reference continuing on the 4 and 6. Both comparisons included all four finishes. The onboard bus used a prediction, the address result included scheduled service, and the bike results included both historical medians and routed fallbacks.
 
 **Release inputs and limits.** The published routing graph covers 2,059,707 nodes in 672 geographic chunks. The largest compressed chunk is 278,485 bytes. The initial build and independent rebuild produced identical compressed chunk content. Smoke routes succeeded in the Bronx, Queens, Staten Island, Tottenville and Far Rockaway in addition to the Brooklyn–Manhattan bridge test. The app checks up to 32 reachable entrance candidates within 1 km and direct bus service from four nearby curbs per exit. It checks up to two origin bike docks and three return docks, and two signed car curbs at either end. Live feeds can include unscheduled or diverted runs that have no unique static join. Their markers offer setup recovery. The median dataset contains 189,439 directed pairs from October 2026. Car estimates allow 3–8 minutes for pickup and up to 40% additional driving time. The UI shows the data basis and observation time for timed legs.
+
+## Release verification
+
+| Evidence | Revision or release | Scenario and observed result |
+|---|---|---|
+| Deterministic rail, navigation and disruption tests | 9042a19, npm test | Thirteen tests passed. The dated F runs joined independently. Tests exercised a repeated platform, a missed transfer with its stay-aboard option preserved, GTFS service-day rollover, DST, a documented in-seat continuation, canceled service, stale bike observations, a real bridge and one-way driving. |
+| Bus cutoff replay | 2827b43, scripts/check-bus-corridor.mjs with the producer's tsx | Both direct adapter queries and complete plans passed through the producer Worker router. Delaying the train by 120,001 milliseconds changed the bus door arrival from 09:01 to 09:11. |
+| Browser replay | npm run test:ui with installed Chromium | Phone and desktop exercised both entries, a direct press on an inactive map path, drawer selection, edit/cancel, clear, a stale train frame and address correction. Twelve cases passed. |
+| Live data on staging | d687c4ff-56cf-4b69-91ec-77836f7d09bd, scripts/check-release.mjs | The F train produced 74 options at both widths. Concurrent curb lookups reduced the observed onboard calculation from roughly 27 seconds to 13 seconds. The address comparison produced 99 options from the selected train and planned transfers. |
+| Custom domain release | 9042a19, Worker a35d0acb-667b-4d02-b74d-d9878a13b403 | HTTPS returned 200 and the certificate verified. The production proxy reproduced the pinned M42 boarding at epoch 1795713953000 with six downstream visits. The Worker deployment listed its assets and public producer origin. |
+| Live rider checks on the custom domain | scripts/check-release.mjs at 390 × 844 and 1440 × 900 | Both viewports selected exact F run 080250 and received 71 options. Both found 116 address candidates, then compared 89 itineraries for F run 082650 with a reference transferring to the 6. Each result included walk, bus, bike and car, with ordered nondecreasing leg times. The map result retained selection through edit/cancel and an offline browser reload. |
+
+The production onboard checks took 20.5 and 20.6 seconds and loaded 77 navigation chunks totaling 7,519,224 compressed bytes. Address results took 12.7 and 12.1 seconds after choosing a boarding. Those timings reflect the tested feed, network and Chromium viewports. Each route query uses a local graph release. The train and bus feeds can change the set of feasible itineraries between runs.
+
+
+### Current deployed revision
+
+Application revision 1ee81c9 distinguishes the age of a saved calculation from the requested departure time. The local suite passed 13 planner and data tests plus 12 browser cases. The stage Worker version was c21019ae-70c8-4184-87d5-5027ced94d2d. Production Worker version 756fef09-3c45-488d-9dda-3d8993ad5e5a served HTTPS at runninglate.saxon.zone with successful certificate verification. Both production browser runs used the public origin and the public Subwhere bus producer.
+
+| Production viewport | Entry | Options | Calculation time | Street chunks read |
+|---|---|---:|---:|---:|
+| 390 × 844 | train | 67 | 8.3 s | 77 (7,519,224 bytes) |
+| 390 × 844 | addresses | 90 | 11.4 s | 61 (6,289,821 bytes) |
+| 1440 × 900 | train | 67 | 7.0 s | 77 (7,519,224 bytes) |
+| 1440 × 900 | addresses | 90 | 10.1 s | 61 (6,289,821 bytes) |
+
+The checks validated every returned leg's time order, preserved the selected itinerary through an edit and an offline reload, and found multiple reachable boardings after clearing the journey. Reproduce them with scripts/check-release.mjs and VIEWPORT_WIDTH set to 390 or 1440. Sample counts and arrival times vary with service.
