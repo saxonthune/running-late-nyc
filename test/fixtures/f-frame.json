@@ -1,0 +1,294 @@
+{
+  "asOf": 1795717593372,
+  "trips": [
+    {
+      "tripId": "076650_F..N69R",
+      "routeId": "F",
+      "direction": "N",
+      "lastKnownStop": {
+        "stopId": "F20N",
+        "at": 1795717593372
+      },
+      "upcoming": [
+        {
+          "stopId": "A41N",
+          "arrival": 1795717633000,
+          "departure": 1795717633000
+        },
+        {
+          "stopId": "F18N",
+          "arrival": 1795717723000,
+          "departure": 1795717723000
+        },
+        {
+          "stopId": "F16N",
+          "arrival": 1795717873000,
+          "departure": 1795717873000
+        },
+        {
+          "stopId": "F15N",
+          "arrival": 1795717933000,
+          "departure": 1795717933000
+        },
+        {
+          "stopId": "F14N",
+          "arrival": 1795718023000,
+          "departure": 1795718023000
+        },
+        {
+          "stopId": "D21N",
+          "arrival": 1795718113000,
+          "departure": 1795718113000
+        },
+        {
+          "stopId": "D20N",
+          "arrival": 1795718263000,
+          "departure": 1795718263000
+        },
+        {
+          "stopId": "D19N",
+          "arrival": 1795718353000,
+          "departure": 1795718353000
+        },
+        {
+          "stopId": "D18N",
+          "arrival": 1795718443000,
+          "departure": 1795718443000
+        },
+        {
+          "stopId": "D17N",
+          "arrival": 1795718533000,
+          "departure": 1795718533000
+        },
+        {
+          "stopId": "D16N",
+          "arrival": 1795718623000,
+          "departure": 1795718623000
+        },
+        {
+          "stopId": "D15N",
+          "arrival": 1795718713000,
+          "departure": 1795718713000
+        },
+        {
+          "stopId": "B10N",
+          "arrival": 1795718803000,
+          "departure": 1795718803000
+        },
+        {
+          "stopId": "B08N",
+          "arrival": 1795718953000,
+          "departure": 1795718953000
+        },
+        {
+          "stopId": "B06N",
+          "arrival": 1795719103000,
+          "departure": 1795719103000
+        },
+        {
+          "stopId": "B04N",
+          "arrival": 1795719223000,
+          "departure": 1795719223000
+        },
+        {
+          "stopId": "G14N",
+          "arrival": 1795719583000,
+          "departure": 1795719583000
+        },
+        {
+          "stopId": "G08N",
+          "arrival": 1795720003000,
+          "departure": 1795720003000
+        },
+        {
+          "stopId": "F07N",
+          "arrival": 1795720123000,
+          "departure": 1795720123000
+        },
+        {
+          "stopId": "F06N",
+          "arrival": 1795720213000,
+          "departure": 1795720213000
+        },
+        {
+          "stopId": "F05N",
+          "arrival": 1795720333000,
+          "departure": 1795720333000
+        },
+        {
+          "stopId": "F04N",
+          "arrival": 1795720393000,
+          "departure": 1795720393000
+        },
+        {
+          "stopId": "F03N",
+          "arrival": 1795720588000,
+          "departure": 1795720588000
+        },
+        {
+          "stopId": "F02N",
+          "arrival": 1795720978000,
+          "departure": 1795720978000
+        },
+        {
+          "stopId": "F01N",
+          "arrival": 1795721233000,
+          "departure": 1795721233000
+        }
+      ],
+      "status": "progressing"
+    },
+    {
+      "tripId": "077850_F..N69R",
+      "routeId": "F",
+      "direction": "N",
+      "lastKnownStop": {
+        "stopId": "F23N",
+        "at": 1795717593372
+      },
+      "upcoming": [
+        {
+          "stopId": "F22N",
+          "arrival": 1795717633000,
+          "departure": 1795717633000
+        },
+        {
+          "stopId": "F21N",
+          "arrival": 1795717753000,
+          "departure": 1795717753000
+        },
+        {
+          "stopId": "F20N",
+          "arrival": 1795717843000,
+          "departure": 1795717843000
+        },
+        {
+          "stopId": "A41N",
+          "arrival": 1795717993000,
+          "departure": 1795717993000
+        },
+        {
+          "stopId": "F18N",
+          "arrival": 1795718083000,
+          "departure": 1795718083000
+        },
+        {
+          "stopId": "F16N",
+          "arrival": 1795718233000,
+          "departure": 1795718233000
+        },
+        {
+          "stopId": "F15N",
+          "arrival": 1795718293000,
+          "departure": 1795718293000
+        },
+        {
+          "stopId": "F14N",
+          "arrival": 1795718383000,
+          "departure": 1795718383000
+        },
+        {
+          "stopId": "D21N",
+          "arrival": 1795718473000,
+          "departure": 1795718473000
+        },
+        {
+          "stopId": "D20N",
+          "arrival": 1795718623000,
+          "departure": 1795718623000
+        },
+        {
+          "stopId": "D19N",
+          "arrival": 1795718713000,
+          "departure": 1795718713000
+        },
+        {
+          "stopId": "D18N",
+          "arrival": 1795718803000,
+          "departure": 1795718803000
+        },
+        {
+          "stopId": "D17N",
+          "arrival": 1795718893000,
+          "departure": 1795718893000
+        },
+        {
+          "stopId": "D16N",
+          "arrival": 1795718983000,
+          "departure": 1795718983000
+        },
+        {
+          "stopId": "D15N",
+          "arrival": 1795719073000,
+          "departure": 1795719073000
+        },
+        {
+          "stopId": "B10N",
+          "arrival": 1795719163000,
+          "departure": 1795719163000
+        },
+        {
+          "stopId": "B08N",
+          "arrival": 1795719313000,
+          "departure": 1795719313000
+        },
+        {
+          "stopId": "B06N",
+          "arrival": 1795719463000,
+          "departure": 1795719463000
+        },
+        {
+          "stopId": "B04N",
+          "arrival": 1795719583000,
+          "departure": 1795719583000
+        },
+        {
+          "stopId": "G14N",
+          "arrival": 1795719943000,
+          "departure": 1795719943000
+        },
+        {
+          "stopId": "G08N",
+          "arrival": 1795720363000,
+          "departure": 1795720363000
+        },
+        {
+          "stopId": "F07N",
+          "arrival": 1795720483000,
+          "departure": 1795720483000
+        },
+        {
+          "stopId": "F06N",
+          "arrival": 1795720573000,
+          "departure": 1795720573000
+        },
+        {
+          "stopId": "F05N",
+          "arrival": 1795720693000,
+          "departure": 1795720693000
+        },
+        {
+          "stopId": "F04N",
+          "arrival": 1795720753000,
+          "departure": 1795720753000
+        },
+        {
+          "stopId": "F03N",
+          "arrival": 1795720948000,
+          "departure": 1795720948000
+        },
+        {
+          "stopId": "F02N",
+          "arrival": 1795721338000,
+          "departure": 1795721338000
+        },
+        {
+          "stopId": "F01N",
+          "arrival": 1795721593000,
+          "departure": 1795721593000
+        }
+      ],
+      "status": "progressing"
+    }
+  ]
+}
