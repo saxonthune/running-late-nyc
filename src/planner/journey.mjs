@@ -410,6 +410,27 @@ export async function buildJourney(ctx) {
         ),
       ];
     }
+    // The curbs are independent reads against one network pin. Overlap them
+    // with the bike and car searches so a rider does not wait four round trips per exit.
+    const busLookups = Promise.all(
+      nearby(busStops, stop.point, 4, 500).map(async (curb) => {
+        try {
+          const access = await accessTo(curb);
+          if (!access) return { curb, rows: [] };
+          const ready = access.at(-1).end + 30000;
+          const rows = await departures(
+            bus.networkVersion,
+            curb.stopId,
+            ready,
+            ready + 35 * MIN,
+            read,
+          );
+          return { curb, access, rows };
+        } catch {
+          return { curb, rows: [], failed: true };
+        }
+      }),
+    );
     let bikeBest;
     if (distance(stop.point, destination.point) < 15000) {
       for (const dock of nearby(
@@ -562,23 +583,8 @@ export async function buildJourney(ctx) {
       );
     let busBest,
       busFailed = false;
-    for (const curb of nearby(busStops, stop.point, 4, 500)) {
-      const access = await accessTo(curb);
-      if (!access) continue;
-      const ready = access.at(-1).end + 30000;
-      let rows;
-      try {
-        rows = await departures(
-          bus.networkVersion,
-          curb.stopId,
-          ready,
-          ready + 35 * MIN,
-          read,
-        );
-      } catch {
-        busFailed = true;
-        continue;
-      }
+    for (const { curb, access, rows, failed } of await busLookups) {
+      if (failed) busFailed = true;
       const best = chooseBusRides(rows, busWalks)[0];
       if (!best || (busBest && best.end >= busBest.end)) continue;
       const { row, call: out, walk } = best,
